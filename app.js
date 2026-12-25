@@ -79,9 +79,9 @@ async function show() {
   if (!Q.length) { cur = null; try { await more(); } catch (e) { $('item').classList.add('hide'); $('fail').classList.remove('hide'); return; } }
   else if (Q.length < 3) more().then(() => { if (Q[1]) ahead.src = BY[Q[1]].clip; }).catch(() => {});
   const q = Q;
-  if (!q.length) { cur = null; $('item').classList.add('hide'); $('done').classList.remove('hide'); return; }
+  if (!q.length) { cur = null; $('ds').textContent = ''; $('item').classList.add('hide'); $('done').classList.remove('hide'); return; }
   $('done').classList.add('hide'); $('item').classList.remove('hide');
-  cur = BY[q[0]]; heard = 0; lastT = null; audio.src = cur.clip; $('play').innerHTML = PLAY;
+  cur = BY[q[0]]; $('ds').textContent = cur.ds ? 'Goes into: ' + cur.ds : ''; heard = 0; lastT = null; audio.src = cur.clip; $('play').innerHTML = PLAY;
   $('pangti').textContent = cur.text; $('ids').textContent = cur.where; $('ids').classList.add('hide'); $('info').setAttribute('aria-expanded', 'false');
   $('undo').disabled = !BY[HIST.at(-1)]; go('ask'); gate(); scrollTo(0, 0); if (q[1]) ahead.src = BY[q[1]].clip;
 }
