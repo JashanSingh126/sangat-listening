@@ -14,25 +14,25 @@ const notice = () => { const n = OUT.length + COUT.length, late = n && Date.now(
 
 // ---- state ----
 let MINE = LS.get('mine', {}), OUT = LS.get('out', []), COUT = LS.get('cout', []), HIST = LS.get('hist', []), SENT = LS.get('sent', []), SKIP = new Set(), FRONT = null;
-let cur = null, view = 'ask', T = null, pick = null, heard = 0, edges = { s: false, e: false }, stopAt = null, drag = null;
+let cur = null, view = 'ask', heard = 0;
 const day = () => new Date().toLocaleDateString('en-CA');
 function today(d) { const t = LS.get('today', {}); if (t.day !== day()) { t.day = day(); t.n = 0; } t.n = Math.max(0, t.n + d); LS.set('today', t); $('today').textContent = t.n ? `${t.n} done today, thank you · ਧੰਨਵਾਦ ਜੀ` : ''; }
 
 // ---- sound ----
 const audio = new Audio(); audio.preload = 'auto'; const ahead = new Audio(); ahead.preload = 'auto'; ahead.muted = true;
 let lastT = null, tok = 0;
-function playFrom(t, end) {
-  const my = ++tok; stopAt = end ?? null; lastT = null;
+function playFrom(t) {
+  const my = ++tok; lastT = null;
   const go = () => { if (my !== tok) return; audio.currentTime = Math.max(0, t); audio.play().catch(() => toast('Tap Play again')); };
   audio.readyState >= 1 ? go() : (audio.addEventListener('loadedmetadata', go, { once: true }), audio.load());
 }
-function halt() { tok++; audio.pause(); stopAt = null; }
+function halt() { tok++; audio.pause(); }
 function tick() {
   if (cur) {
     const t = audio.currentTime;
     if (!audio.paused) {
       if (lastT !== null && t > lastT && t - lastT < 1) heard += Math.max(0, Math.min(t, cur.b) - Math.max(lastT, cur.a));
-      lastT = t; if (stopAt !== null && t >= stopAt) { halt(); audio.currentTime = stopAt ?? t; }
+      lastT = t;
       gate(); draw();
     } else lastT = null;
   }
@@ -40,10 +40,7 @@ function tick() {
 }
 for (const e of ['play', 'pause', 'ended', 'seeked']) audio.addEventListener(e, () => { $('play').innerHTML = audio.paused ? PLAY : '❚❚ Pause'; draw(); });
 audio.addEventListener('error', () => { if (cur) $('hint').textContent = 'This clip did not load. Please tap Skip.'; });
-const lo = () => view === 'time' ? T.s : cur.a, hi = () => view === 'time' ? T.e : cur.b;
-function toggle() { if (!cur) return; if (!audio.paused) return halt(); const t = audio.currentTime;
-  playFrom(view === 'time' ? lo() : t < .05 || t >= hi() - .1 ? Math.max(0, cur.a - 1.5) : t, view === 'time' ? hi() : null); }
-function hear(k) { edges[k] = true; $('e' + k.toUpperCase()).classList.add('ok'); gate(); k === 's' ? playFrom(T.s, Math.min(T.e, T.s + 2.5)) : playFrom(Math.max(T.s, T.e - 2.5), T.e); }
+function toggle() { if (!cur) return; if (!audio.paused) return halt(); const t = audio.currentTime; playFrom(t < .05 || t >= cur.len - .2 ? Math.max(0, cur.a - 1.5) : t); }
 
 // ---- the picture of the sound ----
 const cv = $('wave'), cx = cv.getContext('2d'); let COL = {};
@@ -53,21 +50,14 @@ function draw() {
   if (!cur || !cv.clientWidth) return; const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
   cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, w, h);
-  const a = lo(), b = hi(), n = Math.floor((w - 2 * PADX) / 4), W = cur.w;
+  const a = cur.a, b = cur.b, n = Math.floor((w - 2 * PADX) / 4), W = cur.w;
   cx.globalAlpha = .14; cx.fillStyle = COL.blue; cx.fillRect(X(a), 0, X(b) - X(a), h); cx.globalAlpha = 1;
   for (let i = 0; i < n; i++) { const t0 = i / n * cur.len, i0 = Math.floor(t0 * PPS), i1 = Math.max(i0 + 1, Math.floor((i + 1) / n * cur.len * PPS)); let m = 0; for (let j = i0; j < i1 && j < W.length; j++) m = Math.max(m, parseInt(W[j], 36) / 35);
     const H = Math.max(3, m * (h - 26)); cx.fillStyle = t0 >= a && t0 <= b ? COL.blue : COL.wave; cx.fillRect(PADX + i * 4, (h - H) / 2, 2.6, H); }
-  if (view === 'time') for (const t of [a, b]) { cx.fillStyle = COL.ink; cx.fillRect(X(t) - 1.5, 0, 3, h); cx.beginPath(); cx.arc(X(t), t === a ? 12 : h - 12, 11, 0, 7); cx.fill(); cx.fillStyle = COL.bg; for (const d of [-3, 1]) cx.fillRect(X(t) + d, (t === a ? 12 : h - 12) - 5, 2, 10); }
   cx.fillStyle = '#dc2626'; cx.fillRect(X(Math.min(audio.currentTime || 0, cur.len)) - 1, 0, 2, h);
   $('tnow').textContent = (audio.currentTime || 0).toFixed(1) + ' s'; $('tblue').textContent = `blue ${a.toFixed(1)} – ${b.toFixed(1)} s`;
 }
-function setEdge(k, t) { t = Math.round(t * 20) / 20; T[k] = k === 's' ? Math.max(0, Math.min(t, T.e - .4)) : Math.min(cur.len, Math.max(t, T.s + .4)); edges[k] = false; $('e' + k.toUpperCase()).classList.remove('ok'); gate(); draw(); }
-const ex = e => e.clientX - cv.getBoundingClientRect().left;
-cv.addEventListener('pointerdown', e => { if (!cur) return; e.preventDefault(); const x = ex(e);
-  if (view === 'time') { const ds = Math.abs(x - X(T.s)), de = Math.abs(x - X(T.e)); if (Math.min(ds, de) < 44) { halt(); drag = ds === de ? (x < X(T.s) ? 's' : 'e') : ds < de ? 's' : 'e'; drag = { k: drag, off: x - X(T[drag]) }; cv.setPointerCapture(e.pointerId); } return; }
-  tok++; stopAt = null; lastT = null; const t = TT(x); audio.paused ? playFrom(t) : audio.currentTime = t; draw(); });
-cv.addEventListener('pointermove', e => { if (drag) setEdge(drag.k, TT(ex(e) - drag.off)); });
-for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { if (drag) { const k = drag.k; drag = null; hear(k); } });      // let go of a handle = hear that end
+cv.addEventListener('pointerdown', e => { if (!cur) return; e.preventDefault(); tok++; lastT = null; const t = TT(e.clientX - cv.getBoundingClientRect().left); audio.paused ? playFrom(t) : audio.currentTime = t; draw(); });
 addEventListener('resize', draw); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { colours(); draw(); });
 
 // ---- one question ----
@@ -78,13 +68,12 @@ function more() {
     .then(r => { if (!r.ok) throw new Error('next ' + r.status); return r.json(); })
     .then(j => { PPS = j.pps; for (const x of j.items) { if (x.clip[0] === '/') x.clip = CFG.api + x.clip; BY[x.id] = x; if (!MINE[x.id] && !SKIP.has(x.id) && !Q.includes(x.id)) Q.push(x.id); } }).finally(() => { asking = null; });
 }
-const need = () => Math.max(1, Math.min(20, .6 * (cur.b - cur.a)));          // seconds of the blue part to hear before Yes
+const need = () => Math.min(1, .8 * (cur.b - cur.a));          // about one second of the blue part opens every answer (owner, Dec 24 2026)
 function gate() {
-  const some = heard >= Math.min(1.5, need()), full = heard >= need(); $('yes').disabled = !full; $('no').disabled = $('unsure').disabled = !some;
-  const h = !some ? 'Listen first · ਪਹਿਲਾਂ ਸੁਣੋ' : !full ? 'Keep listening to say Yes' : ''; if ($('hint').textContent !== h && !audio.error) $('hint').textContent = h;
-  $('save').disabled = !(edges.s && edges.e);
+  const ok = heard >= need(); for (const b of document.querySelectorAll('.ans button')) b.disabled = !ok;
+  const h = ok ? '' : 'Play a second of the blue part to answer · ਪਹਿਲਾਂ ਸੁਣੋ'; if ($('hint').textContent !== h && !audio.error) $('hint').textContent = h;
 }
-function go(v) { view = v; for (const [k, i] of Object.entries({ ask: 'vAsk', time: 'vTime', pick: 'vPick', find: 'vFind' })) $(i).classList.toggle('hide', k !== v); draw(); }
+function go(v) { view = v; for (const [k, i] of Object.entries({ ask: 'vAsk', pick: 'vPick', find: 'vFind' })) $(i).classList.toggle('hide', k !== v); draw(); }
 async function show() {
   halt(); $('intro').classList.add('hide'); notice(); Q = Q.filter(id => id !== FRONT && !MINE[id] && !SKIP.has(id)); if (FRONT) Q.unshift(FRONT);
   if (!Q.length) { cur = null; try { await more(); } catch (e) { $('item').classList.add('hide'); $('fail').classList.remove('hide'); return; } }
@@ -92,25 +81,17 @@ async function show() {
   const q = Q;
   if (!q.length) { cur = null; $('item').classList.add('hide'); $('done').classList.remove('hide'); return; }
   $('done').classList.add('hide'); $('item').classList.remove('hide');
-  cur = BY[q[0]]; heard = 0; lastT = null; T = null; pick = null; audio.src = cur.clip; $('play').innerHTML = PLAY;
+  cur = BY[q[0]]; heard = 0; lastT = null; audio.src = cur.clip; $('play').innerHTML = PLAY;
   $('pangti').textContent = cur.text; $('ids').textContent = cur.where; $('ids').classList.add('hide'); $('info').setAttribute('aria-expanded', 'false');
   $('undo').disabled = !BY[HIST.at(-1)]; go('ask'); gate(); scrollTo(0, 0); if (q[1]) ahead.src = BY[q[1]].clip;
 }
-function timing(verse, text) {
-  // on about one question in four one handle starts 1.5 to 2.5 s off, so that a tap without listening can be told from a real check
-  const h = mix(cur.id + '#t'); let s = cur.a, e = cur.b;
-  if (h % 4 === 0) { const d = 1.5 + ((h >>> 8) % 100) / 100, out = (h >>> 3) & 1; if ((h >>> 2) & 1) s = out && s >= d ? s - d : e - s > d + 2 ? s + d : s; else e = out && cur.len - e >= d ? e + d : e - s > d + 2 ? e - d : e; }
-  s = Math.round(s * 100) / 100; e = Math.round(e * 100) / 100;
-  halt(); pick = verse || null; T = { s, e, is: s, ie: e }; edges = { s: false, e: false }; $('eS').classList.remove('ok'); $('eE').classList.remove('ok');
-  if (text) $('pangti').textContent = text; go('time'); gate(); scrollTo(0, 0); hear('s');
-}
-function answer(k, verse, t) {
+function answer(k, verse) {
   if (!cur) return; halt(); const id = cur.id, first = !MINE[id]; MINE[id] = k;
-  OUT = OUT.filter(a => a[0] !== id); OUT.push([id, k, verse || null, t ? { s: +t.s.toFixed(2), e: +t.e.toFixed(2), is: t.is, ie: t.ie } : null]);
+  OUT = OUT.filter(a => a[0] !== id); OUT.push([id, k, verse || null]);
   HIST = [...HIST.filter(x => x !== id), id].slice(-20); FRONT = null; LS.set('mine', MINE); LS.set('out', OUT); LS.set('hist', HIST);
   if (first) today(1); toast('✓ Saved'); send(); show();
 }
-const pbtn = (id, text) => { const b = document.createElement('button'); b.className = 'pa pangti'; b.lang = 'pa'; b.textContent = text; b.onclick = () => timing(id, text); return b; };
+const pbtn = (id, text) => { const b = document.createElement('button'); b.className = 'pa pangti'; b.lang = 'pa'; b.textContent = text; b.onclick = () => answer('different', id); return b; };
 const SH = {}, shard = (d, k) => SH[d + k] ||= get(`${CFG.data}g/${d}/${k}.json`).catch(e => { delete SH[d + k]; throw e; });
 const textOf = async id => (await shard('t', Math.floor(id / 2000)))[id];
 async function openPick() {
@@ -120,14 +101,10 @@ async function openPick() {
 }
 $('play').onclick = toggle; $('back3').onclick = () => { if (cur) playFrom((audio.currentTime || 0) - 3); };
 $('info').onclick = () => $('info').setAttribute('aria-expanded', String(!$('ids').classList.toggle('hide')));
-$('yes').onclick = () => { if (!$('yes').disabled) timing(); }; $('no').onclick = openPick; $('unsure').onclick = () => { if (!$('unsure').disabled) answer('cannot_tell'); };
-document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => answer(b.dataset.k));
-document.querySelectorAll('[data-hear]').forEach(b => b.onclick = () => hear(b.dataset.hear));
-let nudgeT; document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { const k = b.dataset.e; halt(); setEdge(k, T[k] + +b.dataset.d); clearTimeout(nudgeT); const c = cur; nudgeT = setTimeout(() => { if (cur === c && view === 'time') hear(k); }, 450); });
-$('save').onclick = () => { if (!$('save').disabled) answer(pick ? 'different' : 'same', pick, T); };
-$('tcant').onclick = () => answer(pick ? 'different' : 'same', pick, null);
-const home = () => { halt(); pick = null; $('pangti').textContent = cur.text; go('ask'); };
-$('tback').onclick = $('pback').onclick = home; $('fback').onclick = () => go('pick');
+$('yes').onclick = () => { if (!$('yes').disabled) answer('same'); }; $('no').onclick = openPick; $('unsure').onclick = () => { if (!$('unsure').disabled) answer('cannot_tell'); };
+document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (!b.disabled) answer(b.dataset.k); });
+const home = () => { halt(); go('ask'); };
+$('pback').onclick = home; $('fback').onclick = () => go('pick');
 $('undo').onclick = () => { const id = HIST.pop(); if (!id || !BY[id]) return; LS.set('hist', HIST); delete MINE[id]; LS.set('mine', MINE); today(-1); SKIP.delete(id); FRONT = id; show(); };
 $('skip').onclick = () => { if (cur) { SKIP.add(cur.id); FRONT = null; show(); } };
 
@@ -170,8 +147,7 @@ async function live() {
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || !cur || e.target.tagName === 'TEXTAREA') return; const k = e.key.toLowerCase();
   if (k === ' ') { e.preventDefault(); if (!e.repeat) toggle(); return; } if (e.repeat) return;
-  if (view === 'ask') ({ 1: $('yes'), 2: $('no'), 3: $('unsure'), z: $('undo'), arrowright: $('skip') })[k]?.click();
-  else if (view === 'time' && k === 'enter' && e.target.tagName !== 'BUTTON') $('save').click();
+  if (view === 'ask') ({ 1: $('yes'), 2: $('no'), 3: $('simran'), 4: $('unsure'), z: $('undo'), arrowright: $('skip') })[k]?.click();
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { halt(); send(); } });
 
@@ -185,4 +161,4 @@ try {
   if (LS.get('seen', 0)) show(); else $('intro').classList.remove('hide');
   notice(); send(); live(); setInterval(live, 60000); setInterval(send, 30000); requestAnimationFrame(tick);
 } catch (e) { console.error(e); $('fail').classList.remove('hide'); }
-window.__sl = { audio, cur: () => cur, T: () => T, view: () => view, out: () => OUT, heard: v => { if (v !== undefined) { heard = v; gate(); } return heard; }, mix, setLid: v => { LID = v; } };
+window.__sl = { audio, cur: () => cur, view: () => view, out: () => OUT, heard: v => { if (v !== undefined) { heard = v; gate(); } return heard; }, mix, setLid: v => { LID = v; } };

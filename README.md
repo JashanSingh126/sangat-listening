@@ -1,6 +1,6 @@
 # Sangat listening
 
-A page where anyone can listen to a short Kirtan clip, say whether the pangti shown is the one being sung, and set where it starts and ends:
+A page where anyone can listen to a short Kirtan clip, and say whether the pangti shown is the one being sung:
 https://jashansingh126.github.io/sangat-listening/
 
 - The pangti shown is the SikhiToTheMax Gurbani database text, looked up by verse ID, unchanged. No Gurbani text is typed or sent.

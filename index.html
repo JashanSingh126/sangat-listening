@@ -11,7 +11,7 @@
   <ol>
     <li><i>1</i><div>Listen to a short clip.<span class="pa" lang="pa">ਸੁਣੋ</span></div></li>
     <li><i>2</i><div>Is the pangti on the screen the one being sung?<span class="pa" lang="pa">ਕੀ ਇਹੀ ਪੰਗਤੀ ਗਾਈ ਜਾ ਰਹੀ ਹੈ?</span></div></li>
-    <li><i>3</i><div>Set where it starts and where it ends.<span class="pa" lang="pa">ਕਿੱਥੇ ਸ਼ੁਰੂ, ਕਿੱਥੇ ਖ਼ਤਮ?</span></div></li>
+    <li><i>3</i><div>If not, pick the right one. If it is Naam Simran, tap Simran.<span class="pa" lang="pa">ਨਹੀਂ ਤਾਂ ਸਹੀ ਪੰਗਤੀ ਚੁਣੋ</span></div></li>
   </ol>
   <button class="solid" id="start">Start · <span class="pa" lang="pa" style="display:inline">ਸ਼ੁਰੂ ਕਰੋ</span></button>
 </section>
@@ -28,24 +28,16 @@
     <div class="ans">
       <button class="yes" id="yes">Yes<kbd>1</kbd><span class="pa" lang="pa">ਹਾਂ ਜੀ</span></button>
       <button class="no" id="no">No<kbd>2</kbd><span class="pa" lang="pa">ਨਹੀਂ ਜੀ</span></button>
-      <button class="ns w" id="unsure">Not sure<kbd>3</kbd> · <span class="pa" lang="pa" style="display:inline">ਪੱਕਾ ਨਹੀਂ ਪਤਾ</span></button>
+      <button class="sim" id="simran" data-k="simran">Simran<kbd>3</kbd><span class="pa" lang="pa">ਨਾਮ ਸਿਮਰਨ</span></button>
+      <button class="ns" id="unsure">Not sure<kbd>4</kbd><span class="pa" lang="pa">ਪੱਕਾ ਨਹੀਂ ਪਤਾ</span></button>
     </div>
     <div id="hint" aria-live="polite"></div>
     <div class="row"><button class="link" id="undo">← Change last answer</button><button class="link" id="skip">Skip →</button></div>
   </div>
 
-  <div id="vTime" class="hide">
-    <h2>Check both ends. They may be off.<span class="pa" lang="pa">ਸ਼ੁਰੂ ਤੇ ਅੰਤ ਠੀਕ ਕਰੋ ਜੀ</span></h2>
-    <div class="edge" id="eS"><p><b>Start</b> · begins right at the first word</p><div><button class="n" data-e="s" data-d="-0.2" aria-label="Start earlier">−</button><button data-hear="s">▶ Hear the start</button><button class="n" data-e="s" data-d="0.2" aria-label="Start later">+</button></div></div>
-    <div class="edge" id="eE"><p><b>End</b> · stops right after the last word</p><div><button class="n" data-e="e" data-d="-0.2" aria-label="End earlier">−</button><button data-hear="e">▶ Hear the end</button><button class="n" data-e="e" data-d="0.2" aria-label="End later">+</button></div></div>
-    <button id="save">Both are right · <span class="pa" lang="pa" style="display:inline">ਠੀਕ ਹੈ</span></button>
-    <div id="thint" style="text-align:center;color:var(--mut);font-size:15px;margin-top:8px">Drag the two handles on the sound, or tap − and +. If the pangti repeats, start at the first time and end at the last.</div>
-    <div class="row"><button class="link" id="tback">← Back</button><button class="link" id="tcant">I can't tell the timing</button></div>
-  </div>
-
   <div id="vPick" class="hide">
     <h2>What is being sung?<span class="pa" lang="pa">ਕੀ ਗਾਇਆ ਜਾ ਰਿਹਾ ਹੈ?</span></h2>
-    <div class="two"><button data-k="simran">Simran<span class="pa" lang="pa">ਨਾਮ ਸਿਮਰਨ</span></button><button data-k="not_gurbani">Not Gurbani<span class="pa" lang="pa">ਗੁਰਬਾਣੀ ਨਹੀਂ</span></button>
+    <div class="two three"><button data-k="not_gurbani">Not Gurbani<span class="pa" lang="pa">ਗੁਰਬਾਣੀ ਨਹੀਂ</span></button>
       <button id="other">Another Shabad<span class="pa" lang="pa">ਹੋਰ ਸ਼ਬਦ</span></button><button data-k="different">I don't know<span class="pa" lang="pa">ਪਤਾ ਨਹੀਂ</span></button></div>
     <p style="margin:12px 0 8px;color:var(--mut)">Or tap the right pangti of this Shabad:</p>
     <div class="list" id="plist"></div><div class="row"><button class="link" id="pback">← Back</button></div>
@@ -65,7 +57,7 @@
 <div id="today"></div>
 <footer><details><summary>About · <span class="pa" lang="pa">ਜਾਣਕਾਰੀ</span></summary>
   <p>Gurbani Autopilot in SikhiToTheMax shows the pangti being sung in the Gurdwara Sahib. Your answers help it learn. The pangti shown is the Gurbani database text, unchanged.</p>
-  <p>Your confirmed answer is used right away, so please tap Not sure when you are not sure. Some questions are checks: the pangti or the handles are set wrong on purpose.</p>
+  <p>Your confirmed answer is used right away, so please tap Not sure when you are not sure. Some questions are checks: the pangti is wrong on purpose.</p>
   <p>No account is needed. Your answers are kept with a random id made by this device; your network address is never kept, only a scrambled form of it. The clips come from Gurdwara Sahib sessions and public videos.</p>
   <textarea id="ftext" maxlength="500" placeholder="Comment or problem (optional)"></textarea><button id="fsend" style="margin-top:6px">Send comment</button><p id="ver"></p>
 </details></footer><div id="toast" role="status" aria-live="polite"></div>
