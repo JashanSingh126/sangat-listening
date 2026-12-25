@@ -1,5 +1,5 @@
 // Sangat listening. Ids, answers and times only are sent; every pangti shown is the database text, set as text, never edited.
-const $ = id => document.getElementById(id), HF = 'https://huggingface.co', bust = () => '?v=' + Date.now();
+const $ = id => document.getElementById(id), bust = () => '?v=' + Date.now();
 const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 const LS = { get: (k, d) => { try { const v = localStorage.getItem('sl:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('sl:' + k, JSON.stringify(v)); } catch (e) {} } };
 const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => $('toast').classList.remove('on'), 1300); };
@@ -9,20 +9,8 @@ let LID = LS.get('lid', null);
 if (!LID) { LID = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); LS.set('lid', LID); }
 const mix = s => { let h = 2166136261; for (const c of LID + s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
 
-// ---- sign-in with Hugging Face, only while there is no no-account server ----
-let S = LS.get('session', null);
-const hub = () => import('https://cdn.jsdelivr.net/npm/@huggingface/hub@2.18.1/+esm');
-const HERE = location.origin + location.pathname.replace(/index\.html$/, '');
-const canSend = () => { if (S && S.exp < Date.now() + 60000) { S = null; LS.set('session', null); } return !!CFG.api || !!S; };
-async function finishSignIn() {
-  if (!(location.search.includes('code=') && location.search.includes('state='))) return;
-  try { const r = await (await hub()).oauthHandleRedirectIfPresent();
-    if (r) { S = { token: r.accessToken, user: r.userInfo.preferred_username, exp: +new Date(r.accessTokenExpiresAt) }; LS.set('session', S); } } catch (e) { toast('Sign-in did not finish. Please try again.'); }
-  history.replaceState(null, '', location.pathname);
-}
-const signIn = async () => { try { location.href = await (await hub()).oauthLoginUrl({ clientId: CFG.client_id, scopes: CFG.scopes, redirectUrl: HERE }); } catch (e) { toast('Sign-in could not open. Please try again.'); } };
-const notice = () => { const n = OUT.length; $('notice').classList.toggle('hide', canSend() || !$('intro').classList.contains('hide'));
-  $('notice').firstElementChild.textContent = n ? `${n} answer${n > 1 ? 's' : ''} not sent yet. Sign in with Hugging Face (free) to send.` : 'Sign in with Hugging Face (free) to send answers.'; };
+const notice = () => { const n = OUT.length + COUT.length, late = n && Date.now() - LS.get('okAt', Date.now()) > 20000; $('notice').classList.toggle('hide', !late);
+  $('notice').textContent = `${n} answer${n > 1 ? 's' : ''} waiting on this device. They are sent by themselves when the connection is back.`; };
 
 // ---- state ----
 let MINE = LS.get('mine', {}), OUT = LS.get('out', []), COUT = LS.get('cout', []), HIST = LS.get('hist', []), SENT = LS.get('sent', []), SKIP = new Set(), FRONT = null;
@@ -111,7 +99,7 @@ function answer(k, verse, t) {
   if (!cur) return; halt(); const id = cur.id, first = !MINE[id]; MINE[id] = k;
   OUT = OUT.filter(a => a[0] !== id); OUT.push([id, k, verse || null, t ? { s: +t.s.toFixed(2), e: +t.e.toFixed(2), is: t.is, ie: t.ie } : null]);
   HIST = [...HIST.filter(x => x !== id), id].slice(-20); FRONT = null; LS.set('mine', MINE); LS.set('out', OUT); LS.set('hist', HIST);
-  if (first) today(1); toast('✓ ' + (canSend() ? 'Saved' : 'Kept on this device')); send(); show();
+  if (first) today(1); toast('✓ Saved'); send(); show();
 }
 const pbtn = (id, text) => { const b = document.createElement('button'); b.className = 'pa pangti'; b.lang = 'pa'; b.textContent = text; b.onclick = () => timing(id, text); return b; };
 const SH = {}, shard = (d, k) => SH[d + k] ||= get(`${CFG.data}g/${d}/${k}.json`).catch(e => { delete SH[d + k]; throw e; });
@@ -152,32 +140,23 @@ async function paint() {
 // ---- sending: right away; kept on the device and tried again until it is taken ----
 let busy = false, wait = 0;
 async function send() {
-  if (busy || (!OUT.length && !COUT.length) || Date.now() < wait || !canSend()) return;
-  busy = true; const A = OUT.slice(0, 50), C = COUT.slice(0, 5);
+  if (busy || (!OUT.length && !COUT.length) || Date.now() < wait) return;
+  busy = true; if (!LS.get('okAt', 0)) LS.set('okAt', Date.now()); const A = OUT.slice(0, 50), C = COUT.slice(0, 5);
   try {
-    if (CFG.api) {
-      const r = await fetch(CFG.api + '/api/answers', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, answers: A, comments: C }) }), j = await r.json().catch(() => ({}));
-      if (r.status === 429 || r.status === 503) wait = Date.now() + 1000 * (j.retry_s || 15);
-      if (!r.ok) throw 0; SENT = [...SENT.filter(x => Date.now() - x.t < 14 * 864e5), { t: Date.now(), boot: j.boot, a: A }].slice(-300); LS.set('sent', SENT);
-    } else {
-      const api = async (p, o = {}) => { const r = await fetch(HF + p, { ...o, headers: { Authorization: 'Bearer ' + S.token, 'Content-Type': 'application/json' } }); if (r.status === 401) { S = null; LS.set('session', null); } if (!r.ok) throw 0; return r.json(); };
-      const base = `/api/datasets/${CFG.inbox}/discussions`; let n = LS.get('disc:' + S.user, null);
-      if (!n) { const L = await api(`${base}?author=${encodeURIComponent(S.user)}&type=discussion&status=open`), d = (L.discussions || []).find(x => x.title === `Answers from ${S.user}` && x.author && x.author.name === S.user);
-        n = d ? d.num : (await api(base, { method: 'POST', body: JSON.stringify({ title: `Answers from ${S.user}`, description: 'Listening answers: item ids, answers and times only.', pullRequest: false }) })).num; LS.set('disc:' + S.user, n); }
-      await api(`${base}/${n}/comment`, { method: 'POST', body: JSON.stringify({ comment: 'Answers from the sangat listening page (item id, answer, verse ID, times).\n\n```json\n' + JSON.stringify({ v: 2, kind: 'sangat-answers', answers: A, comments: C }) + '\n```\n' }) });
-    }
+    const r = await fetch(CFG.api + '/api/answers', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, answers: A, comments: C }) }), j = await r.json().catch(() => ({}));
+    if (r.status === 429 || r.status === 503) wait = Date.now() + 1000 * (j.retry_s || 15);
+    if (!r.ok) throw 0; LS.set('okAt', Date.now()); SENT = [...SENT.filter(x => Date.now() - x.t < 14 * 864e5), { t: Date.now(), boot: j.boot, a: A }].slice(-300); LS.set('sent', SENT);
     OUT = OUT.filter(x => !A.includes(x)); COUT = COUT.filter(x => !C.includes(x)); LS.set('out', OUT); LS.set('cout', COUT);
   } catch (e) { wait = Math.max(wait, Date.now() + 8000); } finally { busy = false; notice(); if (OUT.length || COUT.length) setTimeout(send, Math.max(1000, wait - Date.now() + 200)); }
 }
 $('fsend').onclick = () => { const t = $('ftext').value.trim().slice(0, 500); if (!t) return; COUT.push([cur ? cur.id : '_page', t]); LS.set('cout', COUT); $('ftext').value = ''; toast('ਧੰਨਵਾਦ ਜੀ'); send(); };
-$('signin').onclick = signIn;
 
 // ---- status: is the collecting side alive? ----
 async function live() {
-  let L = null, ok = !!S; try { L = await get(CFG.data + 'live.json' + bust()); } catch (e) {}
-  if (CFG.api) try { const h = await get(CFG.api + '/api/health'); ok = h.ok; const lost = SENT.filter(x => x.boot !== h.boot);     // the server restarted: send what it may have lost once more
+  let L = null, ok = false; try { L = await get(CFG.data + 'live.json' + bust()); } catch (e) {}
+  try { const h = await get(CFG.api + '/api/health'); ok = h.ok; const lost = SENT.filter(x => x.boot !== h.boot);     // the server restarted: send what it may have lost once more
     if (lost.length) { SENT = SENT.filter(x => x.boot === h.boot); LS.set('sent', SENT); const have = new Set(OUT.map(a => a[0])); for (const x of lost) for (const a of x.a) if (!have.has(a[0]) && MINE[a[0]] === a[1]) { OUT.push(a); have.add(a[0]); } LS.set('out', OUT); send(); } } catch (e) { ok = false; }
-  const c = L && L.state === 'paused' ? '' : ok ? 'g' : 'a'; $('stat').firstElementChild.className = c; $('stat').lastElementChild.textContent = L && L.state === 'paused' ? 'Paused' : ok ? 'Live' : CFG.api ? 'Answers wait on this device' : '';
+  const c = L && L.state === 'paused' ? '' : ok ? 'g' : 'a'; $('stat').firstElementChild.className = c; $('stat').lastElementChild.textContent = L && L.state === 'paused' ? 'Paused' : ok ? 'Live' : 'Answers wait on this device';
 }
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || !cur || e.target.tagName === 'TEXTAREA') return; const k = e.key.toLowerCase();
@@ -189,13 +168,11 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // ---- start ----
 try {
-  CFG = await get('config.json' + bust()); await finishSignIn();
+  CFG = await get('config.json' + bust());
   [D, OPEN] = await Promise.all([get(CFG.data + 'items2.json' + bust()), get(CFG.data + 'open.json' + bust())]);
   PPS = D.pps; for (const x of D.items) BY[x.id] = x; colours(); today(0); $('ver').textContent = 'Version ' + CFG.version;
-  $('who').textContent = CFG.api ? 'with a random id made by this device; your network address is never kept, only a scrambled form of it' : 'under your Hugging Face username';
   const begin = () => { LS.set('seen', 1); show(); };
-  if (!canSend()) { $('start').firstChild.textContent = 'Sign in and start · '; $('tryit').classList.remove('hide'); }
-  $('tryit').onclick = begin; $('start').onclick = () => { if (canSend()) begin(); else { LS.set('seen', 1); signIn(); } };
+  $('start').onclick = begin;
   if (LS.get('seen', 0)) show(); else $('intro').classList.remove('hide');
   notice(); send(); live(); setInterval(live, 60000); setInterval(send, 30000); setInterval(async () => { try { OPEN = await get(CFG.data + 'open.json' + bust()); } catch (e) {} }, 180000); requestAnimationFrame(tick);
 } catch (e) { console.error(e); $('fail').classList.remove('hide'); }

@@ -4,7 +4,7 @@
 <meta property="og:title" content="Sangat listening"><meta property="og:description" content="Listen to short Kirtan clips and help Gurbani Autopilot learn.">
 <meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231d4ed8'/><path d='M12 9v14l12-7z' fill='white'/></svg>"><link rel="stylesheet" href="style.css"></head><body><main>
 <header><b>Sangat listening · <span class="pa" lang="pa">ਸੰਗਤ ਸੁਣੇ</span></b><span id="stat" role="status"><i></i><span></span></span></header>
-<div id="notice" class="hide"><span></span><button id="signin">Sign in</button></div>
+<div id="notice" class="hide" role="status"></div>
 
 <section id="intro" class="hide">
   <h1>Help Autopilot learn Kirtan<span class="pa" lang="pa">ਸੁਣੋ ਤੇ ਸੇਵਾ ਕਰੋ</span></h1>
@@ -14,7 +14,6 @@
     <li><i>3</i><div>Set where it starts and where it ends.<span class="pa" lang="pa">ਕਿੱਥੇ ਸ਼ੁਰੂ, ਕਿੱਥੇ ਖ਼ਤਮ?</span></div></li>
   </ol>
   <button class="solid" id="start">Start · <span class="pa" lang="pa" style="display:inline">ਸ਼ੁਰੂ ਕਰੋ</span></button>
-  <button class="link hide" id="tryit">Try it first, without signing in</button>
 </section>
 
 <section id="item" class="hide">
@@ -67,7 +66,7 @@
 <footer><details><summary>About · <span class="pa" lang="pa">ਜਾਣਕਾਰੀ</span></summary>
   <p>Gurbani Autopilot in SikhiToTheMax shows the pangti being sung in the Gurdwara Sahib. Your answers help it learn. The pangti shown is the Gurbani database text, unchanged.</p>
   <p>An answer is used only when two different people agree on the pangti and on its start and end. Some questions are checks: the pangti or the handles are set wrong on purpose.</p>
-  <p>Answers and comments are public, <span id="who"></span>. The clips come from Gurdwara Sahib sessions and public videos.</p>
+  <p>No account is needed. Answers and comments are public, with a random id made by this device; your network address is never kept, only a scrambled form of it. The clips come from Gurdwara Sahib sessions and public videos.</p>
   <textarea id="ftext" maxlength="500" placeholder="Comment or problem (optional)"></textarea><button id="fsend" style="margin-top:6px">Send comment</button><p id="ver"></p>
 </details></footer><div id="toast" role="status" aria-live="polite"></div>
 </main><script type="module" src="app.js"></script></body></html>

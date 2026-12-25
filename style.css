@@ -13,8 +13,7 @@ button .pa{display:block;font-size:.85em;font-weight:500}
 .link{background:none;border:none;color:var(--acc);text-decoration:underline;min-height:44px;font-size:16px}
 @media(prefers-color-scheme:dark){.link{color:var(--blue)}}
 .solid{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:700}
-#notice{background:var(--warn);color:var(--warnink);border-radius:12px;padding:8px 12px;font-size:15px;margin:6px 0;display:flex;align-items:center;gap:10px}
-#notice span{flex:1}#notice button{background:#fff;color:var(--warnink);min-height:44px;white-space:nowrap}
+#notice{background:var(--warn);color:var(--warnink);border-radius:12px;padding:8px 12px;font-size:15px;margin:6px 0}
 /* The pangti is the database text (looked up by verse ID), set as text, never edited. It wraps only at spaces: a word is never divided. */
 .pangti{word-break:keep-all;overflow-wrap:normal;hyphens:none}
 #pangti{font-size:clamp(27px,7.6vw,38px);line-height:1.45;text-align:center;font-weight:500;margin:12px 0 2px}
