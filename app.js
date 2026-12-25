@@ -4,7 +4,7 @@ const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u 
 const LS = { get: (k, d) => { try { const v = localStorage.getItem('sl:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('sl:' + k, JSON.stringify(v)); } catch (e) {} } };
 const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => $('toast').classList.remove('on'), 1300); };
 const PLAY = '▶ Play · <span class="pa" lang="pa" style="display:inline">ਸੁਣੋ</span>';
-let CFG, D, BY = {}, OPEN = { order: [] }, PPS = 20;
+let CFG, BY = {}, Q = [], PPS = 20, asking = null;
 let LID = LS.get('lid', null);
 if (!LID) { LID = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); LS.set('lid', LID); }
 const mix = s => { let h = 2166136261; for (const c of LID + s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ (h >>> 13)) >>> 0; };
@@ -71,7 +71,13 @@ for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { i
 addEventListener('resize', draw); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { colours(); draw(); });
 
 // ---- one question ----
-const queue = () => OPEN.order.map((id, n) => [id === FRONT ? -1 : Math.floor(n / 20), mix(id), id]).filter(([, , id]) => BY[id] && !MINE[id] && !SKIP.has(id)).sort((x, y) => x[0] - y[0] || x[1] - y[1]).map(x => x[2]);
+// the server hands out a few questions at a time and keeps two people off the same one
+function more() {
+  const have = [...new Set([...Q, ...SKIP, ...OUT.map(a => a[0])])].slice(-1500);
+  return asking ||= fetch(CFG.api + '/api/next', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, have }) })
+    .then(r => { if (!r.ok) throw new Error('next ' + r.status); return r.json(); })
+    .then(j => { PPS = j.pps; for (const x of j.items) { if (x.clip[0] === '/') x.clip = CFG.api + x.clip; BY[x.id] = x; if (!MINE[x.id] && !SKIP.has(x.id) && !Q.includes(x.id)) Q.push(x.id); } }).finally(() => { asking = null; });
+}
 const need = () => Math.max(1, Math.min(20, .6 * (cur.b - cur.a)));          // seconds of the blue part to hear before Yes
 function gate() {
   const some = heard >= Math.min(1.5, need()), full = heard >= need(); $('yes').disabled = !full; $('no').disabled = $('unsure').disabled = !some;
@@ -79,13 +85,16 @@ function gate() {
   $('save').disabled = !(edges.s && edges.e);
 }
 function go(v) { view = v; for (const [k, i] of Object.entries({ ask: 'vAsk', time: 'vTime', pick: 'vPick', find: 'vFind' })) $(i).classList.toggle('hide', k !== v); draw(); }
-function show() {
-  halt(); const q = queue(); $('intro').classList.add('hide'); notice();
+async function show() {
+  halt(); $('intro').classList.add('hide'); notice(); Q = Q.filter(id => id !== FRONT && !MINE[id] && !SKIP.has(id)); if (FRONT) Q.unshift(FRONT);
+  if (!Q.length) { cur = null; try { await more(); } catch (e) { $('item').classList.add('hide'); $('fail').classList.remove('hide'); return; } }
+  else if (Q.length < 3) more().then(() => { if (Q[1]) ahead.src = BY[Q[1]].clip; }).catch(() => {});
+  const q = Q;
   if (!q.length) { cur = null; $('item').classList.add('hide'); $('done').classList.remove('hide'); return; }
   $('done').classList.add('hide'); $('item').classList.remove('hide');
-  cur = BY[q[0]]; heard = 0; lastT = null; T = null; pick = null; audio.src = CFG.data + cur.clip; $('play').innerHTML = PLAY;
+  cur = BY[q[0]]; heard = 0; lastT = null; T = null; pick = null; audio.src = cur.clip; $('play').innerHTML = PLAY;
   $('pangti').textContent = cur.text; $('ids').textContent = cur.where; $('ids').classList.add('hide'); $('info').setAttribute('aria-expanded', 'false');
-  $('undo').disabled = !HIST.length; go('ask'); gate(); scrollTo(0, 0); if (q[1]) ahead.src = CFG.data + BY[q[1]].clip;
+  $('undo').disabled = !BY[HIST.at(-1)]; go('ask'); gate(); scrollTo(0, 0); if (q[1]) ahead.src = BY[q[1]].clip;
 }
 function timing(verse, text) {
   // on about one question in four one handle starts 1.5 to 2.5 s off, so that a tap without listening can be told from a real check
@@ -119,7 +128,7 @@ $('save').onclick = () => { if (!$('save').disabled) answer(pick ? 'different' :
 $('tcant').onclick = () => answer(pick ? 'different' : 'same', pick, null);
 const home = () => { halt(); pick = null; $('pangti').textContent = cur.text; go('ask'); };
 $('tback').onclick = $('pback').onclick = home; $('fback').onclick = () => go('pick');
-$('undo').onclick = () => { const id = HIST.pop(); if (!id || !BY[id]) return; LS.set('hist', HIST); delete MINE[id]; LS.set('mine', MINE); today(-1); SKIP.delete(id); FRONT = id; if (!OPEN.order.includes(id)) OPEN.order.unshift(id); show(); };
+$('undo').onclick = () => { const id = HIST.pop(); if (!id || !BY[id]) return; LS.set('hist', HIST); delete MINE[id]; LS.set('mine', MINE); today(-1); SKIP.delete(id); FRONT = id; show(); };
 $('skip').onclick = () => { if (cur) { SKIP.add(cur.id); FRONT = null; show(); } };
 
 // ---- first-letter search: only the typed side is lenient; the database letters are never changed ----
@@ -169,11 +178,11 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // ---- start ----
 try {
   CFG = await get('config.json' + bust());
-  [D, OPEN] = await Promise.all([get(CFG.data + 'items2.json' + bust()), get(CFG.data + 'open.json' + bust())]);
-  PPS = D.pps; for (const x of D.items) BY[x.id] = x; colours(); today(0); $('ver').textContent = 'Version ' + CFG.version;
+  try { await more(); } catch (e) { await new Promise(r => setTimeout(r, 3000)); await more(); }
+  colours(); today(0); $('ver').textContent = 'Version ' + CFG.version;
   const begin = () => { LS.set('seen', 1); show(); };
   $('start').onclick = begin;
   if (LS.get('seen', 0)) show(); else $('intro').classList.remove('hide');
-  notice(); send(); live(); setInterval(live, 60000); setInterval(send, 30000); setInterval(async () => { try { OPEN = await get(CFG.data + 'open.json' + bust()); } catch (e) {} }, 180000); requestAnimationFrame(tick);
+  notice(); send(); live(); setInterval(live, 60000); setInterval(send, 30000); requestAnimationFrame(tick);
 } catch (e) { console.error(e); $('fail').classList.remove('hide'); }
 window.__sl = { audio, cur: () => cur, T: () => T, view: () => view, out: () => OUT, heard: v => { if (v !== undefined) { heard = v; gate(); } return heard; }, mix, setLid: v => { LID = v; } };
