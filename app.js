@@ -60,8 +60,8 @@ function draw() {
   $('tnow').textContent = (audio.currentTime || 0).toFixed(1) + ' s'; 
 }
 // ---- optional: the blue part is off, so the person moves its ends ----
-function fix(on) { T = on ? { s: cur.a, e: cur.b } : null; drag = null; $('fixrow').classList.toggle('hide', !on); $('fix').innerHTML = on ? '↺ Put it back' : FIX; draw(); }
-const FIX = 'Blue part off?';
+function fix(on) { T = on ? { s: cur.a, e: cur.b } : null; drag = null; $('fixrow').classList.toggle('hide', !on); $('fix').innerHTML = on ? 'Undo timing<kbd>K</kbd>' : FIX; draw(); }
+const FIX = 'Fix timing<kbd>K</kbd>';
 function setEnd(k, t) { t = Math.round(t * 20) / 20; T[k] = k === 's' ? Math.max(0, Math.min(t, T.e - .4)) : Math.min(cur.len, Math.max(t, T.s + .4)); draw(); }
 function hear(k) { playFrom(k === 's' ? T.s : Math.max(T.s, T.e - 2)); stop = k === 's' ? Math.min(T.e, T.s + 2.5) : T.e; }      // let go of an end = hear that end
 $('fix').onclick = () => { if (cur) { halt(); fix(!T); } };
@@ -161,7 +161,7 @@ document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || !cur || e.target.tagName === 'TEXTAREA') return; const k = e.key.toLowerCase();
   if (k === ' ') { e.preventDefault(); if (!e.repeat) toggle(); return; } if (e.repeat) return;
   if (view === 'pick' && k >= '1' && k <= '9') return $('plist').children[k - 1]?.click();
-  if (view !== 'find') ({ a: $('yes'), s: $('no'), d: $('simran'), f: $('katha'), g: $('instruments'), h: $('silence'), j: $('unsure'), z: $('undo'), arrowright: $('skip') })[k]?.click();
+  if (view !== 'find') ({ a: $('yes'), s: $('no'), d: $('simran'), f: $('katha'), g: $('instruments'), h: $('silence'), j: $('unsure'), k: $('fix'), z: $('undo'), arrowright: $('skip') })[k]?.click();
   if (k === 'escape') go(view === 'find' ? 'pick' : 'ask');
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { halt(); send(); } });
