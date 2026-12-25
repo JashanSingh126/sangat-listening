@@ -57,11 +57,11 @@ function draw() {
     const H = Math.max(3, m * (h - 26)); cx.fillStyle = P.some(([x, y]) => t0 >= x && t0 <= y) ? COL.blue : COL.wave; cx.fillRect(PADX + i * 4, (h - H) / 2, 2.6, H); }
   if (T) for (const t of [a, b]) { const y = t === a ? 12 : h - 12; cx.fillStyle = COL.ink; cx.fillRect(X(t) - 1.5, 0, 3, h); cx.beginPath(); cx.arc(X(t), y, 11, 0, 7); cx.fill(); cx.fillStyle = COL.bg; for (const d of [-3, 1]) cx.fillRect(X(t) + d, y - 5, 2, 10); }
   cx.fillStyle = '#dc2626'; cx.fillRect(X(Math.min(audio.currentTime || 0, cur.len)) - 1, 0, 2, h);
-  $('tnow').textContent = (audio.currentTime || 0).toFixed(1) + ' s'; $('tblue').textContent = `blue ${a.toFixed(1)} – ${b.toFixed(1)} s`;
+  $('tnow').textContent = (audio.currentTime || 0).toFixed(1) + ' s'; 
 }
 // ---- optional: the blue part is off, so the person moves its ends ----
-function fix(on) { T = on ? { s: cur.a, e: cur.b } : null; drag = null; $('fixrow').classList.toggle('hide', !on); $('fix').innerHTML = on ? '↺ Put the blue part back' : FIX; draw(); }
-const FIX = 'Blue part off? Fix it · <span class="pa" lang="pa" style="display:inline">ਸਮਾਂ ਠੀਕ ਕਰੋ</span>';
+function fix(on) { T = on ? { s: cur.a, e: cur.b } : null; drag = null; $('fixrow').classList.toggle('hide', !on); $('fix').innerHTML = on ? '↺ Put it back' : FIX; draw(); }
+const FIX = 'Blue part off?';
 function setEnd(k, t) { t = Math.round(t * 20) / 20; T[k] = k === 's' ? Math.max(0, Math.min(t, T.e - .4)) : Math.min(cur.len, Math.max(t, T.s + .4)); draw(); }
 function hear(k) { playFrom(k === 's' ? T.s : Math.max(T.s, T.e - 2)); stop = k === 's' ? Math.min(T.e, T.s + 2.5) : T.e; }      // let go of an end = hear that end
 $('fix').onclick = () => { if (cur) { halt(); fix(!T); } };
@@ -84,9 +84,10 @@ function more() {
 const need = () => Math.min(1, .8 * (cur.b - cur.a));          // about one second of the blue part opens every answer (owner, Dec 24 2026)
 function gate() {
   const ok = heard >= need(); for (const b of document.querySelectorAll('.ans button')) b.disabled = !ok;
-  const h = ok ? '' : 'Play a second of the blue part to answer · ਪਹਿਲਾਂ ਸੁਣੋ'; if ($('hint').textContent !== h && !audio.error) $('hint').textContent = h;
+  const h = ok ? 'Only part of it sung? Still “This pangti”.' : 'Play a second of the blue part to answer · ਪਹਿਲਾਂ ਸੁਣੋ'; if ($('hint').textContent !== h && !audio.error) $('hint').textContent = h;
 }
-function go(v) { view = v; for (const [k, i] of Object.entries({ ask: 'vAsk', pick: 'vPick', find: 'vFind' })) $(i).classList.toggle('hide', k !== v); draw(); }
+// everything stays on one screen: the pangtis open under the button, nothing else goes away
+function go(v) { view = v; $('vPick').classList.toggle('hide', v !== 'pick'); $('vFind').classList.toggle('hide', v !== 'find'); $('no').setAttribute('aria-expanded', String(v !== 'ask')); draw(); }
 async function show() {
   halt(); $('intro').classList.add('hide'); notice(); Q = Q.filter(id => id !== FRONT && !MINE[id] && !SKIP.has(id)); if (FRONT) Q.unshift(FRONT);
   if (!Q.length) { cur = null; try { await more(); } catch (e) { $('item').classList.add('hide'); $('fail').classList.remove('hide'); return; } }
@@ -108,7 +109,7 @@ const pbtn = (id, text) => { const b = document.createElement('button'); b.class
 const SH = {}, shard = (d, k) => SH[d + k] ||= get(`${CFG.data}g/${d}/${k}.json`).catch(e => { delete SH[d + k]; throw e; });
 const textOf = async id => (await shard('t', Math.floor(id / 2000)))[id];
 async function openPick() {
-  if ($('no').disabled) return; halt(); const c = cur; go('pick'); const L = $('plist'); L.textContent = 'Loading…';
+  if ($('no').disabled) return; if (view !== 'ask') return go('ask'); const c = cur; go('pick'); const L = $('plist'); L.scrollTop = 0; L.textContent = 'Loading…';
   try { const ids = (await shard('shabad', Math.floor(c.s / 500)))[c.s] || [], at = ids.indexOf(c.v), near = ids.filter(i => i !== c.v).sort((x, y) => Math.abs(ids.indexOf(x) - at) - Math.abs(ids.indexOf(y) - at));
     const b = await Promise.all(near.map(async i => pbtn(i, await textOf(i)))); if (cur === c) L.replaceChildren(...b); } catch (e) { L.textContent = 'Could not load. Please go back and try again.'; }
 }
@@ -116,8 +117,7 @@ $('play').onclick = toggle; $('back3').onclick = () => { if (cur) playFrom((audi
 $('info').onclick = () => $('info').setAttribute('aria-expanded', String(!$('ids').classList.toggle('hide')));
 $('yes').onclick = () => { if (!$('yes').disabled) answer('same'); }; $('no').onclick = openPick; $('unsure').onclick = () => { if (!$('unsure').disabled) answer('cannot_tell'); };
 document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (!b.disabled) answer(b.dataset.k); });
-const home = () => { halt(); go('ask'); };
-$('pback').onclick = home; $('fback').onclick = () => go('pick');
+$('fback').onclick = () => go('pick');
 $('undo').onclick = () => { const id = HIST.pop(); if (!id || !BY[id]) return; LS.set('hist', HIST); delete MINE[id]; LS.set('mine', MINE); today(-1); SKIP.delete(id); FRONT = id; show(); };
 $('skip').onclick = () => { if (cur) { SKIP.add(cur.id); FRONT = null; show(); } };
 
@@ -155,13 +155,14 @@ async function live() {
   let L = null, ok = false; try { L = await get(CFG.data + 'live.json' + bust()); } catch (e) {}
   try { const h = await get(CFG.api + '/api/health'); ok = h.ok; left(h.left); const lost = SENT.filter(x => x.boot !== h.boot);     // the server restarted: send what it may have lost once more
     if (lost.length) { SENT = SENT.filter(x => x.boot === h.boot); LS.set('sent', SENT); const have = new Set(OUT.map(a => a[0])); for (const x of lost) for (const a of x.a) if (!have.has(a[0]) && MINE[a[0]] === a[1]) { OUT.push(a); have.add(a[0]); } LS.set('out', OUT); send(); } } catch (e) { ok = false; }
-  const c = L && L.state === 'paused' ? '' : ok ? 'g' : 'a'; $('stat').firstElementChild.className = c; $('stat').lastElementChild.textContent = L && L.state === 'paused' ? 'Paused' : ok ? 'Live' : 'Answers wait on this device';
+  const c = L && L.state === 'paused' ? '' : ok ? 'g' : 'a'; $('stat').firstElementChild.className = c; $('stat').lastElementChild.textContent = L && L.state === 'paused' ? 'Paused' : ok ? '' : 'Answers wait on this device';
 }
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || !cur || e.target.tagName === 'TEXTAREA') return; const k = e.key.toLowerCase();
   if (k === ' ') { e.preventDefault(); if (!e.repeat) toggle(); return; } if (e.repeat) return;
-  if (view === 'ask') ({ a: $('yes'), s: $('no'), d: $('simran'), f: $('instruments'), g: $('silence'), h: $('unsure'), z: $('undo'), arrowright: $('skip') })[k]?.click();
-  else if (k === 'escape') (view === 'find' ? $('fback') : $('pback')).click();
+  if (view === 'pick' && k >= '1' && k <= '9') return $('plist').children[k - 1]?.click();
+  if (view !== 'find') ({ a: $('yes'), s: $('no'), d: $('simran'), f: $('katha'), g: $('instruments'), h: $('silence'), j: $('unsure'), z: $('undo'), arrowright: $('skip') })[k]?.click();
+  if (k === 'escape') go(view === 'find' ? 'pick' : 'ask');
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { halt(); send(); } });
 

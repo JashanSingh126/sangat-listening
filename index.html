@@ -4,7 +4,7 @@
 <meta property="og:title" content="Sangat listening"><meta property="og:description" content="Listen to short Kirtan clips and help Gurbani Autopilot learn.">
 <meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231d4ed8'/><path d='M12 9v14l12-7z' fill='white'/></svg>"><link rel="stylesheet" href="style.css"></head><body><main>
 <header><b>Sangat listening · <span class="pa" lang="pa">ਸੰਗਤ ਸੁਣੇ</span></b><span id="stat" role="status"><i></i><span></span></span></header>
-<div id="count" aria-live="off"><span><b id="cday">0</b>You, today</span><span><b id="call">0</b>You, in total</span><span><b id="cleft">–</b>Left for the sangat</span></div>
+<div id="count"><b id="cday">0</b> today · <b id="call">0</b> in total · <b id="cleft">–</b> left for the sangat</div>
 <div id="notice" class="hide" role="status"></div>
 
 <section id="intro" class="hide">
@@ -12,48 +12,45 @@
   <ol>
     <li><i>1</i><div>Listen to a short clip.<span class="pa" lang="pa">ਸੁਣੋ</span></div></li>
     <li><i>2</i><div>Is the pangti on the screen the one being sung?<span class="pa" lang="pa">ਕੀ ਇਹੀ ਪੰਗਤੀ ਗਾਈ ਜਾ ਰਹੀ ਹੈ?</span></div></li>
-    <li><i>3</i><div>If not, tap what you hear: another pangti, Simran, only instruments or silence.<span class="pa" lang="pa">ਨਹੀਂ ਤਾਂ ਜੋ ਸੁਣਦਾ ਹੈ, ਉਹ ਚੁਣੋ</span></div></li>
+    <li><i>3</i><div>If not, tap what you hear: another pangti, Simran, katha, instruments or silence.<span class="pa" lang="pa">ਨਹੀਂ ਤਾਂ ਜੋ ਸੁਣਦਾ ਹੈ, ਉਹ ਚੁਣੋ</span></div></li>
   </ol>
   <button class="solid" id="start">Start · <span class="pa" lang="pa" style="display:inline">ਸ਼ੁਰੂ ਕਰੋ</span></button>
 </section>
 
 <section id="item" class="hide">
   <div id="pangti" class="pa pangti" lang="pa"></div>
-  <button id="info" aria-expanded="false">ⓘ Shabad, Ang</button><div id="ids" class="hide"></div>
+  <div id="ids" class="hide"></div>
   <canvas id="wave" role="img" aria-label="Sound of the clip. The blue part is the part to check."></canvas>
-  <div class="times"><span id="tnow">0.0 s</span><span id="tblue"></span></div>
+  <div class="times"><span id="tnow">0.0 s</span><button id="info" class="mini" aria-expanded="false">Shabad, Ang</button><button id="fix" class="mini"></button></div>
   <div class="play"><button class="solid" id="play"></button><button id="back3">↺ 3 s</button></div>
-  <button id="fix" class="link"></button>
   <div id="fixrow" class="hide"><div><b>Start</b><button data-e="s" data-d="-0.2" aria-label="Start earlier">◀</button><button data-e="s" data-d="0.2" aria-label="Start later">▶</button></div><div><b>End</b><button data-e="e" data-d="-0.2" aria-label="End earlier">◀</button><button data-e="e" data-d="0.2" aria-label="End later">▶</button></div><p>Drag the two handles to where this pangti starts and ends, then answer.</p></div>
 
   <div id="vAsk">
-    <h2>What is in the blue part?<span class="pa" lang="pa">ਨੀਲੇ ਹਿੱਸੇ ਵਿੱਚ ਕੀ ਹੈ?</span></h2>
-    <p class="part">Only part of the pangti is sung? Still tap “This pangti”.<span class="pa" lang="pa">ਪੰਗਤੀ ਦਾ ਕੁਝ ਹਿੱਸਾ ਹੋਵੇ, ਤਾਂ ਵੀ “ਇਹੀ ਪੰਗਤੀ”</span></p>
-    <div class="ans">
-      <button class="yes" id="yes">This pangti<kbd>A</kbd><span class="pa" lang="pa">ਇਹੀ ਪੰਗਤੀ</span></button>
-      <button class="no" id="no">Another pangti<kbd>S</kbd><span class="pa" lang="pa">ਹੋਰ ਪੰਗਤੀ</span></button>
-      <button class="sim" id="simran" data-k="simran">Simran<kbd>D</kbd><span class="pa" lang="pa">ਨਾਮ ਸਿਮਰਨ</span></button>
-      <button class="ins" id="instruments" data-k="instruments">Only instruments<kbd>F</kbd><span class="pa" lang="pa">ਸਿਰਫ਼ ਸਾਜ਼</span></button>
-      <button class="sil" id="silence" data-k="silence">Silence<kbd>G</kbd><span class="pa" lang="pa">ਚੁੱਪ</span></button>
-      <button class="ns" id="unsure">Not sure<kbd>H</kbd><span class="pa" lang="pa">ਪੱਕਾ ਨਹੀਂ ਪਤਾ</span></button>
+    <h2>What is in the blue part? <span class="pa" lang="pa">ਨੀਲੇ ਹਿੱਸੇ ਵਿੱਚ ਕੀ ਹੈ?</span></h2>
+    <div class="ans main">
+      <button id="yes"><span>This pangti<kbd>A</kbd></span><span class="pa" lang="pa">ਇਹੀ ਪੰਗਤੀ</span></button>
+      <button id="no"><span>Another pangti<kbd>S</kbd></span><span class="pa" lang="pa">ਹੋਰ ਪੰਗਤੀ</span></button>
+    </div>
+    <div id="vPick" class="box hide">
+      <p>Tap the pangti being sung</p>
+      <div class="list" id="plist"></div>
+      <div class="row"><button class="mini" id="other">Search another Shabad</button><button class="mini" data-k="different">I can’t find it</button></div>
+    </div>
+    <div id="vFind" class="box hide">
+      <p>First letter of each word · <span class="pa" lang="pa">ਹਰ ਸ਼ਬਦ ਦਾ ਪਹਿਲਾ ਅੱਖਰ</span></p>
+      <div class="typed"><span id="typed" class="pa" lang="pa"></span><button id="bk" aria-label="Delete letter">⌫</button></div>
+      <div class="keys pa" lang="pa" id="keys"></div><div id="sinfo"></div><div class="list" id="slist"></div>
+      <div class="row"><button class="mini" id="fback">← Back to this Shabad</button></div>
+    </div>
+    <div class="ans more">
+      <button id="simran" data-k="simran"><span>Simran<kbd>D</kbd></span><span class="pa" lang="pa">ਸਿਮਰਨ</span></button>
+      <button id="katha" data-k="katha"><span>Katha<kbd>F</kbd></span><span class="pa" lang="pa">ਕਥਾ</span></button>
+      <button id="instruments" data-k="instruments"><span>Instruments<kbd>G</kbd></span><span class="pa" lang="pa">ਸਾਜ਼</span></button>
+      <button id="silence" data-k="silence"><span>Silence<kbd>H</kbd></span><span class="pa" lang="pa">ਚੁੱਪ</span></button>
+      <button id="unsure"><span>Not sure<kbd>J</kbd></span><span class="pa" lang="pa">ਪੱਕਾ ਨਹੀਂ</span></button>
     </div>
     <div id="hint" aria-live="polite"></div>
-    <div class="row"><button class="link" id="undo">← Change last answer</button><button class="link" id="skip">Skip →</button></div>
-  </div>
-
-  <div id="vPick" class="hide">
-    <h2>What is being sung?<span class="pa" lang="pa">ਕੀ ਗਾਇਆ ਜਾ ਰਿਹਾ ਹੈ?</span></h2>
-    <div class="two three"><button data-k="not_gurbani">Not Gurbani<span class="pa" lang="pa">ਗੁਰਬਾਣੀ ਨਹੀਂ</span></button>
-      <button id="other">Another Shabad<span class="pa" lang="pa">ਹੋਰ ਸ਼ਬਦ</span></button><button data-k="different">I don't know<span class="pa" lang="pa">ਪਤਾ ਨਹੀਂ</span></button></div>
-    <p style="margin:12px 0 8px;color:var(--mut)">Or tap the right pangti of this Shabad:</p>
-    <div class="list" id="plist"></div><div class="row"><button class="link" id="pback">← Back</button></div>
-  </div>
-
-  <div id="vFind" class="hide">
-    <h2>First letter of each word<span class="pa" lang="pa">ਹਰ ਸ਼ਬਦ ਦਾ ਪਹਿਲਾ ਅੱਖਰ</span></h2>
-    <div class="typed"><span id="typed" class="pa" lang="pa"></span><button id="bk" aria-label="Delete letter">⌫</button></div>
-    <div class="keys pa" lang="pa" id="keys"></div><div id="sinfo"></div><div class="list" id="slist"></div>
-    <div class="row"><button class="link" id="fback">← Back</button></div>
+    <div class="row"><button class="mini" id="undo">← Change last answer</button><button class="mini" id="skip">Skip →</button></div>
   </div>
 </section>
 
