@@ -14,7 +14,7 @@ const notice = () => { const n = OUT.length + COUT.length, late = n && Date.now(
 
 // ---- state ----
 let MINE = LS.get('mine', {}), OUT = LS.get('out', []), COUT = LS.get('cout', []), HIST = LS.get('hist', []), SENT = LS.get('sent', []), SKIP = new Set(), FRONT = null;
-let cur = null, view = 'ask', heard = 0;
+let cur = null, view = 'ask', heard = 0, T = null, drag = null, stop = null;          // T = the blue part as this person set it; null = as shown
 const day = () => new Date().toLocaleDateString('en-CA');
 function today(d) { const t = LS.get('today', {}); if (t.day !== day()) { t.day = day(); t.n = 0; } t.n = Math.max(0, t.n + d); LS.set('today', t); $('cday').textContent = t.n.toLocaleString('en'); $('call').textContent = Object.keys(MINE).length.toLocaleString('en'); }
 function left(n) { if (Number.isInteger(n)) { LS.set('left', n); $('cleft').textContent = n.toLocaleString('en'); } }
@@ -23,17 +23,17 @@ function left(n) { if (Number.isInteger(n)) { LS.set('left', n); $('cleft').text
 const audio = new Audio(); audio.preload = 'auto'; const ahead = new Audio(); ahead.preload = 'auto'; ahead.muted = true;
 let lastT = null, tok = 0;
 function playFrom(t) {
-  const my = ++tok; lastT = null;
+  const my = ++tok; lastT = null; stop = null;
   const go = () => { if (my !== tok) return; audio.currentTime = Math.max(0, t); audio.play().catch(() => toast('Tap Play again')); };
   audio.readyState >= 1 ? go() : (audio.addEventListener('loadedmetadata', go, { once: true }), audio.load());
 }
-function halt() { tok++; audio.pause(); }
+function halt() { tok++; audio.pause(); stop = null; }
 function tick() {
   if (cur) {
     const t = audio.currentTime;
     if (!audio.paused) {
       if (lastT !== null && t > lastT && t - lastT < 1) heard += Math.max(0, Math.min(t, cur.b) - Math.max(lastT, cur.a));
-      lastT = t;
+      lastT = t; if (stop !== null && t >= stop) halt();
       gate(); draw();
     } else lastT = null;
   }
@@ -41,7 +41,7 @@ function tick() {
 }
 for (const e of ['play', 'pause', 'ended', 'seeked']) audio.addEventListener(e, () => { $('play').innerHTML = audio.paused ? PLAY : '❚❚ Pause'; draw(); });
 audio.addEventListener('error', () => { if (cur) $('hint').textContent = 'This clip did not load. Please tap Skip.'; });
-function toggle() { if (!cur) return; if (!audio.paused) return halt(); const t = audio.currentTime; playFrom(t < .05 || t >= cur.len - .2 ? Math.max(0, cur.a - 1.5) : t); }
+function toggle() { if (!cur) return; if (!audio.paused) return halt(); const t = audio.currentTime; playFrom(T ? T.s : t < .05 || t >= cur.len - .2 ? Math.max(0, cur.a - 1.5) : t); if (T) stop = T.e; }
 
 // ---- the picture of the sound ----
 const cv = $('wave'), cx = cv.getContext('2d'); let COL = {};
@@ -51,14 +51,26 @@ function draw() {
   if (!cur || !cv.clientWidth) return; const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
   cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, w, h);
-  const a = cur.a, b = cur.b, n = Math.floor((w - 2 * PADX) / 4), W = cur.w;
-  cx.globalAlpha = .14; cx.fillStyle = COL.blue; cx.fillRect(X(a), 0, X(b) - X(a), h); cx.globalAlpha = 1;
+  const a = T ? T.s : cur.a, b = T ? T.e : cur.b, P = T || !cur.p ? [[a, b]] : cur.p, n = Math.floor((w - 2 * PADX) / 4), W = cur.w;
+  cx.globalAlpha = .14; cx.fillStyle = COL.blue; for (const [x, y] of P) cx.fillRect(X(x), 0, X(y) - X(x), h); cx.globalAlpha = 1;
   for (let i = 0; i < n; i++) { const t0 = i / n * cur.len, i0 = Math.floor(t0 * PPS), i1 = Math.max(i0 + 1, Math.floor((i + 1) / n * cur.len * PPS)); let m = 0; for (let j = i0; j < i1 && j < W.length; j++) m = Math.max(m, parseInt(W[j], 36) / 35);
-    const H = Math.max(3, m * (h - 26)); cx.fillStyle = t0 >= a && t0 <= b ? COL.blue : COL.wave; cx.fillRect(PADX + i * 4, (h - H) / 2, 2.6, H); }
+    const H = Math.max(3, m * (h - 26)); cx.fillStyle = P.some(([x, y]) => t0 >= x && t0 <= y) ? COL.blue : COL.wave; cx.fillRect(PADX + i * 4, (h - H) / 2, 2.6, H); }
+  if (T) for (const t of [a, b]) { const y = t === a ? 12 : h - 12; cx.fillStyle = COL.ink; cx.fillRect(X(t) - 1.5, 0, 3, h); cx.beginPath(); cx.arc(X(t), y, 11, 0, 7); cx.fill(); cx.fillStyle = COL.bg; for (const d of [-3, 1]) cx.fillRect(X(t) + d, y - 5, 2, 10); }
   cx.fillStyle = '#dc2626'; cx.fillRect(X(Math.min(audio.currentTime || 0, cur.len)) - 1, 0, 2, h);
   $('tnow').textContent = (audio.currentTime || 0).toFixed(1) + ' s'; $('tblue').textContent = `blue ${a.toFixed(1)} – ${b.toFixed(1)} s`;
 }
-cv.addEventListener('pointerdown', e => { if (!cur) return; e.preventDefault(); tok++; lastT = null; const t = TT(e.clientX - cv.getBoundingClientRect().left); audio.paused ? playFrom(t) : audio.currentTime = t; draw(); });
+// ---- optional: the blue part is off, so the person moves its ends ----
+function fix(on) { T = on ? { s: cur.a, e: cur.b } : null; drag = null; $('fixrow').classList.toggle('hide', !on); $('fix').innerHTML = on ? '↺ Put the blue part back' : FIX; draw(); }
+const FIX = 'Blue part off? Fix it · <span class="pa" lang="pa" style="display:inline">ਸਮਾਂ ਠੀਕ ਕਰੋ</span>';
+function setEnd(k, t) { t = Math.round(t * 20) / 20; T[k] = k === 's' ? Math.max(0, Math.min(t, T.e - .4)) : Math.min(cur.len, Math.max(t, T.s + .4)); draw(); }
+function hear(k) { playFrom(k === 's' ? T.s : Math.max(T.s, T.e - 2)); stop = k === 's' ? Math.min(T.e, T.s + 2.5) : T.e; }      // let go of an end = hear that end
+$('fix').onclick = () => { if (cur) { halt(); fix(!T); } };
+let nudge; document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { if (!T) return; const k = b.dataset.e, c = cur; halt(); setEnd(k, T[k] + +b.dataset.d); clearTimeout(nudge); nudge = setTimeout(() => { if (cur === c && T) hear(k); }, 450); });
+cv.addEventListener('pointermove', e => { if (drag && T) setEnd(drag.k, TT(e.clientX - cv.getBoundingClientRect().left - drag.off)); });
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { if (drag) { const k = drag.k; drag = null; if (T) hear(k); } });
+cv.addEventListener('pointerdown', e => { if (!cur) return; e.preventDefault();
+  if (T) { const x = e.clientX - cv.getBoundingClientRect().left, ds = Math.abs(x - X(T.s)), de = Math.abs(x - X(T.e)); if (Math.min(ds, de) < 30) { halt(); const k = ds === de ? (x < X(T.s) ? 's' : 'e') : ds < de ? 's' : 'e'; drag = { k, off: x - X(T[k]) }; cv.setPointerCapture(e.pointerId); return; } }
+  tok++; lastT = null; const t = TT(e.clientX - cv.getBoundingClientRect().left); audio.paused ? playFrom(t) : audio.currentTime = t; draw(); });
 addEventListener('resize', draw); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { colours(); draw(); });
 
 // ---- one question ----
@@ -82,13 +94,13 @@ async function show() {
   const q = Q;
   if (!q.length) { cur = null; $('ds').textContent = ''; $('item').classList.add('hide'); $('done').classList.remove('hide'); return; }
   $('done').classList.add('hide'); $('item').classList.remove('hide');
-  cur = BY[q[0]]; $('ds').textContent = cur.ds ? 'Goes into: ' + cur.ds : ''; heard = 0; lastT = null; audio.src = cur.clip; $('play').innerHTML = PLAY;
+  cur = BY[q[0]]; $('ds').textContent = cur.ds ? 'Goes into: ' + cur.ds : ''; heard = 0; lastT = null; fix(false); audio.src = cur.clip; $('play').innerHTML = PLAY;
   $('pangti').textContent = cur.text; $('ids').textContent = cur.where; $('ids').classList.add('hide'); $('info').setAttribute('aria-expanded', 'false');
   $('undo').disabled = !BY[HIST.at(-1)]; go('ask'); gate(); scrollTo(0, 0); if (q[1]) ahead.src = BY[q[1]].clip;
 }
 function answer(k, verse) {
   if (!cur) return; halt(); const id = cur.id, first = !MINE[id]; MINE[id] = k;
-  OUT = OUT.filter(a => a[0] !== id); OUT.push([id, k, verse || null]);
+  OUT = OUT.filter(a => a[0] !== id); OUT.push(T && (T.s !== cur.a || T.e !== cur.b) && (k === 'same' || verse) ? [id, k, verse || null, { s: T.s, e: T.e, is: cur.a, ie: cur.b }] : [id, k, verse || null]);
   HIST = [...HIST.filter(x => x !== id), id].slice(-20); FRONT = null; LS.set('mine', MINE); LS.set('out', OUT); LS.set('hist', HIST);
   if (first) today(1); toast('✓ Saved'); send(); show();
 }
