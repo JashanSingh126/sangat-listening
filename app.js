@@ -160,7 +160,8 @@ async function live() {
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || !cur || e.target.tagName === 'TEXTAREA') return; const k = e.key.toLowerCase();
   if (k === ' ') { e.preventDefault(); if (!e.repeat) toggle(); return; } if (e.repeat) return;
-  if (view === 'ask') ({ 1: $('yes'), 2: $('no'), 3: $('simran'), 4: $('unsure'), z: $('undo'), arrowright: $('skip') })[k]?.click();
+  if (view === 'ask') ({ a: $('yes'), s: $('no'), d: $('simran'), f: $('instruments'), g: $('silence'), h: $('unsure'), z: $('undo'), arrowright: $('skip') })[k]?.click();
+  else if (k === 'escape') (view === 'find' ? $('fback') : $('pback')).click();
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { halt(); send(); } });
 
