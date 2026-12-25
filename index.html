@@ -4,6 +4,7 @@
 <meta property="og:title" content="Sangat listening"><meta property="og:description" content="Listen to short Kirtan clips and help Gurbani Autopilot learn.">
 <meta name="referrer" content="strict-origin-when-cross-origin"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231d4ed8'/><path d='M12 9v14l12-7z' fill='white'/></svg>"><link rel="stylesheet" href="style.css"></head><body><main>
 <header><b>Sangat listening · <span class="pa" lang="pa">ਸੰਗਤ ਸੁਣੇ</span></b><span id="stat" role="status"><i></i><span></span></span></header>
+<div id="count" aria-live="off"><span><b id="cday">0</b>You, today</span><span><b id="call">0</b>You, in total</span><span><b id="cleft">–</b>Left for the sangat</span></div>
 <div id="notice" class="hide" role="status"></div>
 
 <section id="intro" class="hide">
@@ -25,6 +26,7 @@
 
   <div id="vAsk">
     <h2>Is this pangti sung in the blue part?<span class="pa" lang="pa">ਕੀ ਨੀਲੇ ਹਿੱਸੇ ਵਿੱਚ ਇਹੀ ਪੰਗਤੀ ਹੈ?</span></h2>
+    <p class="part">Only part of it is sung? Still tap Yes.<span class="pa" lang="pa">ਪੰਗਤੀ ਦਾ ਕੁਝ ਹਿੱਸਾ ਹੋਵੇ, ਤਾਂ ਵੀ ਹਾਂ ਜੀ</span></p>
     <div class="ans">
       <button class="yes" id="yes">Yes<kbd>1</kbd><span class="pa" lang="pa">ਹਾਂ ਜੀ</span></button>
       <button class="no" id="no">No<kbd>2</kbd><span class="pa" lang="pa">ਨਹੀਂ ਜੀ</span></button>
@@ -54,7 +56,6 @@
 <section id="done" class="hide" style="text-align:center;margin-top:60px"><h1>Thank you<span class="pa" lang="pa">ਧੰਨਵਾਦ ਜੀ</span></h1><p>Nothing is waiting for you right now. Please come back later.</p></section>
 <section id="fail" class="hide" style="text-align:center;margin-top:60px"><h1>The clips could not be loaded</h1><button onclick="location.reload()">Try again</button></section>
 
-<div id="today"></div>
 <footer><details><summary>About · <span class="pa" lang="pa">ਜਾਣਕਾਰੀ</span></summary>
   <p>Gurbani Autopilot in SikhiToTheMax shows the pangti being sung in the Gurdwara Sahib. Your answers help it learn. The pangti shown is the Gurbani database text, unchanged.</p>
   <p>Your confirmed answer is used right away, so please tap Not sure when you are not sure. Some questions are checks: the pangti is wrong on purpose.</p>

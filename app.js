@@ -16,7 +16,8 @@ const notice = () => { const n = OUT.length + COUT.length, late = n && Date.now(
 let MINE = LS.get('mine', {}), OUT = LS.get('out', []), COUT = LS.get('cout', []), HIST = LS.get('hist', []), SENT = LS.get('sent', []), SKIP = new Set(), FRONT = null;
 let cur = null, view = 'ask', heard = 0;
 const day = () => new Date().toLocaleDateString('en-CA');
-function today(d) { const t = LS.get('today', {}); if (t.day !== day()) { t.day = day(); t.n = 0; } t.n = Math.max(0, t.n + d); LS.set('today', t); $('today').textContent = t.n ? `${t.n} done today, thank you · ਧੰਨਵਾਦ ਜੀ` : ''; }
+function today(d) { const t = LS.get('today', {}); if (t.day !== day()) { t.day = day(); t.n = 0; } t.n = Math.max(0, t.n + d); LS.set('today', t); $('cday').textContent = t.n.toLocaleString('en'); $('call').textContent = Object.keys(MINE).length.toLocaleString('en'); }
+function left(n) { if (Number.isInteger(n)) { LS.set('left', n); $('cleft').textContent = n.toLocaleString('en'); } }
 
 // ---- sound ----
 const audio = new Audio(); audio.preload = 'auto'; const ahead = new Audio(); ahead.preload = 'auto'; ahead.muted = true;
@@ -66,7 +67,7 @@ function more() {
   const have = [...new Set([...Q, ...SKIP, ...OUT.map(a => a[0])])].slice(-1500);
   return asking ||= fetch(CFG.api + '/api/next', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, have }) })
     .then(r => { if (!r.ok) throw new Error('next ' + r.status); return r.json(); })
-    .then(j => { PPS = j.pps; for (const x of j.items) { if (x.clip[0] === '/') x.clip = CFG.api + x.clip; BY[x.id] = x; if (!MINE[x.id] && !SKIP.has(x.id) && !Q.includes(x.id)) Q.push(x.id); } }).finally(() => { asking = null; });
+    .then(j => { PPS = j.pps; left(j.left); for (const x of j.items) { if (x.clip[0] === '/') x.clip = CFG.api + x.clip; BY[x.id] = x; if (!MINE[x.id] && !SKIP.has(x.id) && !Q.includes(x.id)) Q.push(x.id); } }).finally(() => { asking = null; });
 }
 const need = () => Math.min(1, .8 * (cur.b - cur.a));          // about one second of the blue part opens every answer (owner, Dec 24 2026)
 function gate() {
@@ -131,7 +132,7 @@ async function send() {
   try {
     const r = await fetch(CFG.api + '/api/answers', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, answers: A, comments: C }) }), j = await r.json().catch(() => ({}));
     if (r.status === 429 || r.status === 503) wait = Date.now() + 1000 * (j.retry_s || 15);
-    if (!r.ok) throw 0; LS.set('okAt', Date.now()); SENT = [...SENT.filter(x => Date.now() - x.t < 14 * 864e5), { t: Date.now(), boot: j.boot, a: A }].slice(-300); LS.set('sent', SENT);
+    if (!r.ok) throw 0; left(j.left); LS.set('okAt', Date.now()); SENT = [...SENT.filter(x => Date.now() - x.t < 14 * 864e5), { t: Date.now(), boot: j.boot, a: A }].slice(-300); LS.set('sent', SENT);
     OUT = OUT.filter(x => !A.includes(x)); COUT = COUT.filter(x => !C.includes(x)); LS.set('out', OUT); LS.set('cout', COUT);
   } catch (e) { wait = Math.max(wait, Date.now() + 8000); } finally { busy = false; notice(); if (OUT.length || COUT.length) setTimeout(send, Math.max(1000, wait - Date.now() + 200)); }
 }
@@ -140,7 +141,7 @@ $('fsend').onclick = () => { const t = $('ftext').value.trim().slice(0, 500); if
 // ---- status: is the collecting side alive? ----
 async function live() {
   let L = null, ok = false; try { L = await get(CFG.data + 'live.json' + bust()); } catch (e) {}
-  try { const h = await get(CFG.api + '/api/health'); ok = h.ok; const lost = SENT.filter(x => x.boot !== h.boot);     // the server restarted: send what it may have lost once more
+  try { const h = await get(CFG.api + '/api/health'); ok = h.ok; left(h.left); const lost = SENT.filter(x => x.boot !== h.boot);     // the server restarted: send what it may have lost once more
     if (lost.length) { SENT = SENT.filter(x => x.boot === h.boot); LS.set('sent', SENT); const have = new Set(OUT.map(a => a[0])); for (const x of lost) for (const a of x.a) if (!have.has(a[0]) && MINE[a[0]] === a[1]) { OUT.push(a); have.add(a[0]); } LS.set('out', OUT); send(); } } catch (e) { ok = false; }
   const c = L && L.state === 'paused' ? '' : ok ? 'g' : 'a'; $('stat').firstElementChild.className = c; $('stat').lastElementChild.textContent = L && L.state === 'paused' ? 'Paused' : ok ? 'Live' : 'Answers wait on this device';
 }
@@ -155,7 +156,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 try {
   CFG = await get('config.json' + bust());
   try { await more(); } catch (e) { await new Promise(r => setTimeout(r, 3000)); await more(); }
-  colours(); today(0); $('ver').textContent = 'Version ' + CFG.version;
+  colours(); today(0); left(LS.get('left', null)); $('ver').textContent = 'Version ' + CFG.version;
   const begin = () => { LS.set('seen', 1); show(); };
   $('start').onclick = begin;
   if (LS.get('seen', 0)) show(); else $('intro').classList.remove('hide');
