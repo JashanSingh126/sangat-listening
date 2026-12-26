@@ -113,12 +113,25 @@ async function show(play) {
   pangti($('pangti'), cur.g, cur.text); $('ids').textContent = cur.where; $('ids').classList.add('hide'); $('info').setAttribute('aria-expanded', 'false');
   $('undo').disabled = !BY[HIST.at(-1)]; go('ask'); gate(); scrollTo(0, 0); if (q[1]) ahead.src = BY[q[1]].clip; if (play && AUTO && !document.hidden) playFrom(Math.max(0, cur.a - 1.5), true);
 }
+// a small thank-you for each new answer, under a second: a burst at the tapped button, and "+1" at the person's own count. It never covers a pangti,
+// never takes a tap, never holds up the next clip, and stays off for people who asked their device for less motion.
+function cheer(k) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches || !document.body.animate) return;
+  const put = (c, x, y, frames, ms, o = {}) => { const e = document.createElement('i'); e.className = 'fx ' + c; e.setAttribute('aria-hidden', 'true'); e.textContent = o.t || ''; e.style.left = x + 'px'; e.style.top = y + 'px'; document.body.append(e);
+    e.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).onfinish = () => e.remove(); };
+  const mid = e => { const r = e.getBoundingClientRect(); return [r.left + scrollX + r.width / 2, r.top + scrollY + r.height / 2]; };
+  const [x, y] = mid({ same: $('yes'), different: $('no'), cannot_tell: $('unsure') }[k] || document.querySelector(`.more [data-k="${k}"]`) || $('no')), at = (a, b, s) => `translate(-50%,-50%) translate(${a}px,${b}px) scale(${s})`;
+  put('ring', x, y, [{ transform: at(0, 0, .3), opacity: .8 }, { transform: at(0, 0, 1.5), opacity: 0 }], 500);
+  for (let i = 0; i < 10; i++) { const a = Math.PI * 2 * (i + .5) / 10, R = i % 2 ? 48 : 34; put(i % 2 ? 'dot' : 'dot navy', x, y, [{ transform: at(0, 0, 1), opacity: 1 }, { transform: at(R * Math.cos(a) * 1.35, R * Math.sin(a) * .8, .9), opacity: 1, offset: .6 }, { transform: at(R * Math.cos(a) * 1.5, R * Math.sin(a) * .9, .2), opacity: 0 }], 600); }
+  const [cx, cy] = mid($('cday')); put('plus', cx, cy, [{ transform: at(0, 0, .6), opacity: 0 }, { transform: at(0, -16, 1.1), opacity: 1, offset: .3 }, { transform: at(0, -20, 1), opacity: 1, offset: .65 }, { transform: at(0, -28, 1), opacity: 0 }], 850, { t: '+1' });
+  $('cday').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.55)', offset: .35 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+}
 function answer(k, verse) {
   if (!cur) return; halt(); const id = cur.id, first = !MINE[id]; MINE[id] = k;
   const timed = moved() && (k === 'same' || verse);
   OUT = OUT.filter(a => a[0] !== id); OUT.push(timed ? [id, k, verse || null, { s: T.s, e: T.e, is: cur.a, ie: cur.b }] : [id, k, verse || null]);
   HIST = [...HIST.filter(x => x !== id), id].slice(-20); FRONT = null; LS.set('mine', MINE); LS.set('out', OUT); LS.set('hist', HIST);
-  if (first) today(1); toast(timed ? '✓ Saved with your timing' : '✓ Saved'); send(); show(true);
+  if (first) { today(1); cheer(k); } toast(timed ? '✓ Saved with your timing' : '✓ Saved'); send(); show(true);
 }
 // Bani is shown the way SikhiToTheMax Web does it: BaniDB's `gurmukhi` text, looked up by verse ID and never changed, in Gurbani Akhar Heavy.
 // Never in a device's own font (those can draw some marks wrongly): without this font no pangti is shown and the page asks to try again.
