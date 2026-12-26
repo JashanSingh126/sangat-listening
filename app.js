@@ -90,7 +90,7 @@ function more() {
 const need = () => Math.min(1, .8 * (cur.b - cur.a));          // about one second of the blue part opens every answer (owner, Dec 24 2026)
 function gate() {
   const ok = heard >= need(); for (const b of document.querySelectorAll('.ans button')) b.disabled = !ok;
-  const h = ok ? 'Only part of it sung? Still “This pangti”.' : 'Play a second of the blue part to answer · ਪਹਿਲਾਂ ਸੁਣੋ'; if ($('hint').textContent !== h && !audio.error) $('hint').textContent = h;
+  const h = ok ? '' : 'Play a second of the blue part to answer · ਪਹਿਲਾਂ ਸੁਣੋ'; if ($('hint').textContent !== h && !audio.error) $('hint').textContent = h;
 }
 // everything stays on one screen: the pangtis open under the button, nothing else goes away
 function go(v) { view = v; $('vPick').classList.toggle('hide', v !== 'pick'); $('vFind').classList.toggle('hide', v !== 'find'); $('no').setAttribute('aria-expanded', String(v !== 'ask')); draw(); }
@@ -165,7 +165,7 @@ let B = null, btab = 'today', bh = 0; const NOTE = $('bnote').textContent;
 function rows() {
   if (!B) return; const t = B[btab]; $('bday').setAttribute('aria-pressed', String(btab === 'today')); $('ball').setAttribute('aria-pressed', String(btab === 'all'));
   $('blist').replaceChildren(...t.top.map(x => { const li = document.createElement('li'), r = document.createElement('i'), n = document.createElement('span'), c = document.createElement('b'); r.textContent = x.rank; n.textContent = x.name + (x.me ? ' (you)' : ''); c.textContent = x.n.toLocaleString('en'); li.append(r, n, c); if (x.me) li.className = 'me'; return li; }));
-  $('brest').textContent = (t.top.length ? '' : 'No names yet. ') + (t.rest ? `${t.rest.toLocaleString('en')} more by sangat without a name` : '');
+  $('brest').textContent = t.top.length ? '' : 'Nobody yet. Be the first!'; $('bname').placeholder = B.auto ? `${B.auto}: add your name?` : 'Your name (optional)';
 }
 async function board(name) {
   try {
@@ -174,11 +174,10 @@ async function board(name) {
     B = j; if (name !== undefined || document.activeElement !== $('bname')) $('bname').value = j.name; if (name !== undefined) { $('bnote').textContent = NOTE; toast(j.name ? '✓ Saved' : 'Name removed'); } rows();
   } catch (e) { $('bnote').textContent = 'The leaderboard could not be loaded. Your answers are safe.'; }
 }
-// the guide and the board open under their buttons, one at a time; the guide is open the first time, until the person closes it
+// the guide and the board open under their buttons, one at a time
 function box(id) { for (const [b, x] of [['gopen', 'guide'], ['bopen', 'board']]) { const on = x === id && $(x).classList.contains('hide'); $(x).classList.toggle('hide', !on); $(b).setAttribute('aria-expanded', String(on)); if (on) $(x).scrollIntoView({ block: 'nearest' }); } }
-$('gopen').onclick = () => { LS.set('guide', 1); box('guide'); };
-$('bopen').onclick = () => { LS.set('guide', 1); box('board'); if (!$('board').classList.contains('hide')) { $('bnote').textContent = NOTE; board().then(() => $('board').scrollIntoView({ block: 'nearest' })); } };
-if (!LS.get('guide', 0)) { $('guide').classList.remove('hide'); $('gopen').setAttribute('aria-expanded', 'true'); }
+$('gopen').onclick = () => box('guide');
+$('bopen').onclick = () => { box('board'); if (!$('board').classList.contains('hide')) { $('bnote').textContent = NOTE; board().then(() => $('board').scrollIntoView({ block: 'nearest' })); } };
 $('bday').onclick = () => { btab = 'today'; rows(); }; $('ball').onclick = () => { btab = 'all'; rows(); };
 $('bform').onsubmit = e => { e.preventDefault(); $('bname').blur(); board($('bname').value.trim()); };
 const fresh = () => { if (!$('board').classList.contains('hide')) { clearTimeout(bh); bh = setTimeout(() => board(), 1500); } };      // open: keeps up with each answer

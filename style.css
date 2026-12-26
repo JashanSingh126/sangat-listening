@@ -1,6 +1,6 @@
 /* look follows SikhiToTheMax (sttm-web): dark banner, light bar with the logo, outlined buttons, orange for the main action; colours from the owner */
 @font-face{font-family:Mulish;src:url(mulish.woff2) format("woff2");font-weight:400 800;font-display:swap}
-:root{color-scheme:light dark;--navy:#113979;--deep:#0B1930;--cream:#F5F0E8;--orange:#F99D1C;--bg:#fff;--card:#F5F0E8;--ink:#0B1930;--mut:#56607a;--line:#d9d3c7;--edge:#113979;--txt:#113979;--acc:#113979;--on:#fff;--blue:#1f62c9;--wave:#aeb6c6;--head:#d96f00;--warn:#fef3c7;--warnink:#713f12}
+:root{color-scheme:light dark;--navy:#113979;--deep:#0B1930;--cream:#F5F0E8;--orange:#F99D1C;--bg:#fff;--card:#F5F0E8;--ink:#0B1930;--mut:#56607a;--line:#d5dbe6;--edge:#113979;--txt:#113979;--acc:#113979;--on:#fff;--blue:#1f62c9;--wave:#aeb6c6;--head:#d96f00;--warn:#fef3c7;--warnink:#713f12}
 @media(prefers-color-scheme:dark){:root{--bg:#0B1930;--card:#152a4d;--ink:#F5F0E8;--mut:#b3bdd0;--line:#33486d;--edge:#5b7bb5;--txt:#dfe9ff;--acc:#2a5db0;--blue:#7aa7ff;--wave:#566a8c;--head:#F99D1C}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Mulish,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
@@ -59,11 +59,10 @@ h2{font-size:16px;font-weight:600;margin:16px 0 8px}h2 .pa{display:inline;color:
 #bform{display:flex;gap:8px;margin:8px 0 6px}#bname{flex:1;min-width:0;font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--bg);color:var(--ink)}#bsave{min-height:44px;font-size:15px}#bnote{font-size:13px!important}
 /* SikhiToTheMax look */
 .in{max-width:600px;margin:0 auto;padding:0 14px;display:flex;align-items:center;gap:10px}
-#banner{background:var(--deep);color:#fff}#banner .in{min-height:48px}#banner img{display:block;border-radius:50%}#banner b{flex:1;font-size:17px;font-weight:700;white-space:nowrap}#banner .pa{color:var(--orange);font-weight:500;font-size:15px;margin-left:4px}#stat{color:var(--cream)}
 header{display:block;min-height:0;background:#fafafa}header .in{min-height:52px;justify-content:space-between}header img{display:block;width:132px;height:auto}
 #count{display:block;text-align:right;line-height:1.5;font-size:13px;color:#56607a}#count b{flex:none;font-size:inherit;color:#113979;font-weight:700}
 #bar{height:3px;background:#dddddd}#bar i{display:block;height:3px;width:0;background:var(--orange);transition:width .6s}
-main{min-height:calc(100dvh - 103px);padding-top:4px}
+main{min-height:calc(100dvh - 63px);padding-top:4px}
 button{border-radius:6px}#pangti{color:var(--txt)}#wave{border-radius:6px;background:#eef2f9}@media(prefers-color-scheme:dark){#wave{background:var(--card)}}
 #back3,#fix,.two button,.ans button{background:var(--bg);border:1px solid var(--edge);color:var(--txt)}
 .main #yes{background:var(--orange);border-color:var(--orange);color:#0B1930}.main #yes .pa{color:#0B1930;opacity:.8}
@@ -71,3 +70,9 @@ button{border-radius:6px}#pangti{color:var(--txt)}#wave{border-radius:6px;backgr
 @media(hover:hover){#back3:hover,#fix:hover,.two button:hover,.ans button:not(:disabled):hover{border-color:var(--orange);box-shadow:0 0 0 1px var(--orange)}#play:hover,#start:hover{filter:brightness(1.15)}}
 .box,#intro li,.keys button,.typed,#bname{border-radius:6px}.box .list button{border-radius:5px;color:var(--txt)}#bsave{background:var(--acc);border-color:var(--acc);color:#fff}#blist li{border-radius:5px}#blist i{color:var(--head);font-weight:700}
 #intro li>i{background:var(--orange);color:#0B1930}h1{color:var(--txt)}#auto{margin:0 auto}#toast{background:#113979}
+/* less on the screen: one coloured answer, the rest quiet, more air */
+header .in{min-height:60px;gap:12px}header img{width:150px}#count{flex:1;font-size:14px;white-space:nowrap}#stat span:empty{display:none}
+#pangti{margin:26px 0 14px}.play{margin-top:14px}h2{margin:28px 0 12px;font-size:17px}.ans{gap:10px}.more{margin-top:10px}
+#back3,#fix,.two button,.ans button{border-color:var(--line)}.main #yes{border-color:var(--orange)}.more button{color:var(--ink)}
+#hint{min-height:20px;margin-top:12px}.row{margin-top:2px}#lb{margin-top:20px}.two button{color:var(--mut)}
+.opts{display:flex;gap:8px;margin:4px 0 8px}.opts .mini{border:1px solid var(--line);padding:4px 14px}#sums b{color:var(--ink)}

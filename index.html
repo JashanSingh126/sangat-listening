@@ -2,9 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sangat listening · ਸੰਗਤ ਸੁਣੇ</title><meta name="description" content="Listen to short Kirtan clips and help Gurbani Autopilot learn.">
 <meta property="og:title" content="Sangat listening"><meta property="og:description" content="Listen to short Kirtan clips and help Gurbani Autopilot learn.">
-<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#0B1930"><link rel="icon" type="image/png" href="khalis.png"><link rel="apple-touch-icon" href="khalis.png"><link rel="stylesheet" href="style.css?v=v20"></head><body>
-<div id="banner"><div class="in"><img src="khalis.png" width="34" height="34" alt="Khalis Foundation"><b>Sangat Listening <span class="pa" lang="pa">ਸੰਗਤ ਸੁਣੇ</span></b><span id="stat" role="status"><i></i><span></span></span></div></div>
-<header><div class="in"><img src="sttm.png" width="132" height="29" alt="SikhiToTheMax"><div id="count"><div>You: <b id="cday">0</b> today · <b id="call">0</b> in total</div><div>Sangat: <b id="csangat">–</b> today · <b id="cleft">–</b> left</div></div></div><div id="bar" title="How much the sangat has done"><i></i></div></header><main>
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#fafafa"><link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png"><link rel="stylesheet" href="style.css?v=v21"></head><body>
+<header><div class="in"><img src="sttm.png" width="150" height="33" alt="SikhiToTheMax"><div id="count">You <b id="cday">0</b> · Sangat <b id="csangat">–</b> today</div><span id="stat" role="status"><i></i><span></span></span></div><div id="bar" title="How much the sangat has done"><i></i></div></header><main>
 <div id="notice" class="hide" role="status"></div>
 
 <section id="intro" class="hide">
@@ -21,7 +20,7 @@
   <div id="pangti" class="pa pangti" lang="pa"></div>
   <div id="ids" class="hide"></div>
   <canvas id="wave" role="img" aria-label="Sound of the clip. The blue part is the part to check."></canvas>
-  <div class="times"><span id="tnow">0.0 s</span><button id="auto" class="mini" aria-pressed="true"></button><button id="info" class="mini" aria-expanded="false">Shabad, Ang</button></div>
+  <span id="tnow" class="hide"></span>
   <div class="play"><button class="solid" id="play"></button><button id="back3">↺ 3 s</button><button id="fix"></button></div>
   <div id="fixrow" class="hide"><div><b>Start</b><button data-e="s" data-d="-0.2" aria-label="Start earlier">◀</button><button data-e="s" data-d="0.2" aria-label="Start later">▶</button></div><div><b>End</b><button data-e="e" data-d="-0.2" aria-label="End earlier">◀</button><button data-e="e" data-d="0.2" aria-label="End later">▶</button></div><p>Drag the two handles to where the pangti being sung starts and ends, then answer.</p></div>
 
@@ -65,17 +64,19 @@
     <ul><li>If you can hear the rest of the pangti right before or after the blue, tap “Fix timing” and stretch the blue to cover it. That helps us.</li><li>If the blue runs into a different pangti, please pull it back.</li><li>If they only sang those few words, leave it as is.</li></ul>
   </div>
   <div id="board" class="box hide">
+    <p id="sums">You: <b id="call">0</b> in total · Sangat: <b id="cleft">–</b> left to do</p>
     <div class="tabs"><button id="bday" aria-pressed="true">Today</button><button id="ball" aria-pressed="false">All time</button></div>
     <ol id="blist"></ol><p id="brest"></p>
     <form id="bform"><input id="bname" maxlength="24" autocomplete="off" placeholder="Your name (optional)" aria-label="Your name on the leaderboard"><button id="bsave">Save</button></form>
-    <p id="bnote">Everyone with the link can see this name. Leave it empty to stay off the list.</p>
+    <p id="bnote">You are added automatically. A name is optional, and everyone can see it.</p>
   </div>
 </section>
 
-<footer><details><summary>About · <span class="pa" lang="pa">ਜਾਣਕਾਰੀ</span></summary>
+<footer><details><summary>More · <span class="pa" lang="pa">ਜਾਣਕਾਰੀ</span></summary>
+  <div class="opts"><button id="auto" class="mini" aria-pressed="true"></button><button id="info" class="mini" aria-expanded="false">Shabad, Ang</button></div>
   <p>Gurbani Autopilot in SikhiToTheMax shows the pangti being sung in the Gurdwara Sahib. Your answers help it learn. The pangti shown is the Gurbani database text, unchanged.</p>
   <p>Your confirmed answer is used right away, so please tap Not sure when you are not sure. Some questions are checks: the pangti is wrong on purpose.</p>
-  <p>No account is needed. Your answers are kept with a random id made by this device; your network address is never kept, only a scrambled form of it. If you add a name for the leaderboard, everyone can see it; clear it to remove it. The clips come from Gurdwara Sahib sessions and public videos.</p>
+  <p>No account is needed. Your answers are kept with a random id made by this device; your network address is never kept, only a scrambled form of it. The leaderboard shows how many clips each person did, as Sevadaar and a number; if you add a name, everyone can see it, and clearing it removes it. The clips come from Gurdwara Sahib sessions and public videos.</p>
   <textarea id="ftext" maxlength="500" placeholder="Comment or problem (optional)"></textarea><button id="fsend" style="margin-top:6px">Send comment</button><p id="ver"></p>
 </details><div id="ds" title="The dataset this label goes into"></div></footer><div id="toast" role="status" aria-live="polite"></div>
-</main><script type="module" src="app.js?v=v20"></script></body></html>
+</main><script type="module" src="app.js?v=v21"></script></body></html>
