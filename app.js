@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), bust = () => '?v=' + Date.now();
 const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' ' + r.status); return r.json(); };
 const LS = { get: (k, d) => { try { const v = localStorage.getItem('sl:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('sl:' + k, JSON.stringify(v)); } catch (e) {} } };
-const toast = t => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => $('toast').classList.remove('on'), 1300); };
+const toast = (t, ms = 1300) => { $('toast').textContent = t; $('toast').style.visibility = ''; $('toast').classList.remove('yay'); $('toast').classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => $('toast').classList.remove('on'), ms); };
 const PLAY = '▶ Play · <span class="pa" lang="pa" style="display:inline">ਸੁਣੋ</span>';
 let CFG, BY = {}, Q = [], PPS = 20, asking = null;
 let LID = LS.get('lid', null);
@@ -97,7 +97,7 @@ function gate() {
   const h = ok ? '' : 'Play a second of the blue part to answer · ਪਹਿਲਾਂ ਸੁਣੋ'; if ($('hint').textContent !== h && !audio.error) $('hint').textContent = h;
 }
 // everything stays on one screen: the pangtis open under the button, nothing else goes away
-function go(v) { view = v; $('vPick').classList.toggle('hide', v !== 'pick'); $('vFind').classList.toggle('hide', v !== 'find'); $('no').setAttribute('aria-expanded', String(v !== 'ask')); draw(); }
+function go(v) { view = v; if (v !== 'ask') hush(); $('vPick').classList.toggle('hide', v !== 'pick'); $('vFind').classList.toggle('hide', v !== 'find'); $('no').setAttribute('aria-expanded', String(v !== 'ask')); draw(); }
 // the next clip plays by itself after an answer (one tap less per clip); the person can turn that off
 let AUTO = LS.get('auto', true); const autoText = () => { $('auto').textContent = 'Auto-play: ' + (AUTO ? 'on' : 'off'); $('auto').setAttribute('aria-pressed', String(AUTO)); }; autoText();
 $('auto').onclick = () => { AUTO = !AUTO; LS.set('auto', AUTO); autoText(); };
@@ -113,25 +113,28 @@ async function show(play) {
   pangti($('pangti'), cur.g, cur.text); $('ids').textContent = cur.where; $('ids').classList.add('hide'); $('info').setAttribute('aria-expanded', 'false');
   $('undo').disabled = !BY[HIST.at(-1)]; go('ask'); gate(); scrollTo(0, 0); if (q[1]) ahead.src = BY[q[1]].clip; if (play && AUTO && !document.hidden) playFrom(Math.max(0, cur.a - 1.5), true);
 }
-// a small thank-you for each new answer, under a second: a burst at the tapped button, and "+1" at the person's own count. It never covers a pangti,
-// never takes a tap, never holds up the next clip, and stays off for people who asked their device for less motion.
-function cheer(k) {
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches || !document.body.animate) return;
-  const put = (c, x, y, frames, ms, o = {}) => { const e = document.createElement('i'); e.className = 'fx ' + c; e.setAttribute('aria-hidden', 'true'); e.textContent = o.t || ''; e.style.left = x + 'px'; e.style.top = y + 'px'; document.body.append(e);
-    e.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).onfinish = () => e.remove(); };
-  const mid = e => { const r = e.getBoundingClientRect(); return [r.left + scrollX + r.width / 2, r.top + scrollY + r.height / 2]; };
-  const [x, y] = mid({ same: $('yes'), different: $('no'), cannot_tell: $('unsure') }[k] || document.querySelector(`.more [data-k="${k}"]`) || $('no')), at = (a, b, s) => `translate(-50%,-50%) translate(${a}px,${b}px) scale(${s})`;
-  put('ring', x, y, [{ transform: at(0, 0, .3), opacity: .8 }, { transform: at(0, 0, 1.5), opacity: 0 }], 500);
-  for (let i = 0; i < 10; i++) { const a = Math.PI * 2 * (i + .5) / 10, R = i % 2 ? 48 : 34; put(i % 2 ? 'dot' : 'dot navy', x, y, [{ transform: at(0, 0, 1), opacity: 1 }, { transform: at(R * Math.cos(a) * 1.35, R * Math.sin(a) * .8, .9), opacity: 1, offset: .6 }, { transform: at(R * Math.cos(a) * 1.5, R * Math.sin(a) * .9, .2), opacity: 0 }], 600); }
-  const [cx, cy] = mid($('cday')); put('plus', cx, cy, [{ transform: at(0, 0, .6), opacity: 0 }, { transform: at(0, -16, 1.1), opacity: 1, offset: .3 }, { transform: at(0, -20, 1), opacity: 1, offset: .65 }, { transform: at(0, -28, 1), opacity: 0 }], 850, { t: '+1' });
-  $('cday').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.55)', offset: .35 }, { transform: 'scale(1)' }], { duration: 420, easing: 'ease-out' });
+// a small thank-you for each new answer: "Saved +1" pops up at the very bottom of the screen with a burst around it, about two seconds. It stays below all
+// Gurbani: on a screen too low for that only the count moves, and it goes away at once when a list of pangtis opens. It never takes a tap or holds up the next clip.
+function hush() { document.querySelectorAll('.fx').forEach(e => e.remove()); const t = $('toast'); t.classList.remove('on', 'yay'); t.style.visibility = 'hidden'; }
+function cheer(text) {
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches || !document.body.animate, t = $('toast'); hush();
+  if (!calm) $('cday').animate([{ scale: 1 }, { scale: 1.55, offset: .35 }, { scale: 1 }], { duration: 700, easing: 'ease-out' });
+  requestAnimationFrame(() => {
+    if (view !== 'ask' || $('pangti').getBoundingClientRect().bottom > innerHeight - 150) return;
+    toast(text + ' · +1', 2200); if (calm) return; t.classList.add('yay');
+    t.animate([{ scale: .5 }, { scale: 1.14, offset: .5 }, { scale: 1 }], { duration: 450, easing: 'ease-out' });
+    const x = innerWidth / 2, y = innerHeight - parseFloat(getComputedStyle(t).bottom) - t.offsetHeight / 2;
+    for (let i = 0; i < 18; i++) { const a = Math.PI * (i + .5) / 18, R = i % 2 ? 1 : .72, dx = -Math.cos(a) * R * Math.min(150, innerWidth / 2 - 12), dy = -Math.sin(a) * R * 84, e = document.createElement('i'), at = (p, s) => `translate(-50%,-50%) translate(${dx * p}px,${dy * p}px) scale(${s})`;
+      e.className = 'fx ' + ['', 'navy', 'green'][i % 3]; e.setAttribute('aria-hidden', 'true'); e.style.left = x + 'px'; e.style.top = y + 'px'; document.body.append(e);
+      e.animate([{ transform: at(.1, .6), opacity: 1 }, { transform: at(.9, 1.1), opacity: 1, offset: .35 }, { transform: at(1, 1), opacity: 1, offset: .65 }, { transform: at(1.03, .2), opacity: 0 }], { duration: 1500 + 25 * (i % 5), easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'both' }).onfinish = () => e.remove(); }
+  });
 }
 function answer(k, verse) {
   if (!cur) return; halt(); const id = cur.id, first = !MINE[id]; MINE[id] = k;
   const timed = moved() && (k === 'same' || verse);
   OUT = OUT.filter(a => a[0] !== id); OUT.push(timed ? [id, k, verse || null, { s: T.s, e: T.e, is: cur.a, ie: cur.b }] : [id, k, verse || null]);
   HIST = [...HIST.filter(x => x !== id), id].slice(-20); FRONT = null; LS.set('mine', MINE); LS.set('out', OUT); LS.set('hist', HIST);
-  if (first) { today(1); cheer(k); } toast(timed ? '✓ Saved with your timing' : '✓ Saved'); send(); show(true);
+  const said = timed ? '✓ Saved with your timing' : '✓ Saved'; send(); show(true); if (first) { today(1); cheer(said); } else toast(said);
 }
 // Bani is shown the way SikhiToTheMax Web does it: BaniDB's `gurmukhi` text, looked up by verse ID and never changed, in Gurbani Akhar Heavy.
 // Never in a device's own font (those can draw some marks wrongly): without this font no pangti is shown and the page asks to try again.
