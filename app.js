@@ -102,7 +102,7 @@ function go(v) { view = v; $('vPick').classList.toggle('hide', v !== 'pick'); $(
 let AUTO = LS.get('auto', true); const autoText = () => { $('auto').textContent = 'Auto-play: ' + (AUTO ? 'on' : 'off'); $('auto').setAttribute('aria-pressed', String(AUTO)); }; autoText();
 $('auto').onclick = () => { AUTO = !AUTO; LS.set('auto', AUTO); autoText(); };
 async function show(play) {
-  if (update()) return; await FONT;
+  if (update()) return; await FONT; if (!GA) { halt(); $('intro').classList.add('hide'); $('item').classList.add('hide'); $('fail').classList.remove('hide'); return; }
   halt(); $('lb').classList.remove('hide'); $('intro').classList.add('hide'); notice(); Q = Q.filter(id => id !== FRONT && !MINE[id] && !SKIP.has(id)); if (FRONT) Q.unshift(FRONT);
   if (!Q.length) { cur = null; try { await more(); } catch (e) { $('item').classList.add('hide'); $('fail').classList.remove('hide'); return; } }
   else if (Q.length < 3) more().then(() => { if (Q[1]) ahead.src = BY[Q[1]].clip; }).catch(() => {});
@@ -120,17 +120,16 @@ function answer(k, verse) {
   HIST = [...HIST.filter(x => x !== id), id].slice(-20); FRONT = null; LS.set('mine', MINE); LS.set('out', OUT); LS.set('hist', HIST);
   if (first) today(1); toast(timed ? '✓ Saved with your timing' : '✓ Saved'); send(); show(true);
 }
-// A pangti is BaniDB's own text in BaniDB's own font (Gurbani Akhar), as SikhiToTheMax shows it: a device's own font can draw some marks wrongly.
-// Each word stays whole on its line. Only if that font cannot be loaded: the same pangti in Unicode.
-let GA = false; const FONT = Promise.race([document.fonts.load('30px "Gurbani Akhar"', 'hir').then(f => { GA = f.length > 0; }).catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
-function pangti(el, g, u) {
-  const on = GA && !!g, w = (on ? g : u).split(' '); el.classList.toggle('ga', on); el.setAttribute('aria-label', u);
-  el.replaceChildren(...w.flatMap((x, i) => { const s = document.createElement('span'); s.textContent = x; return i ? [' ', s] : [s]; }));
+// Bani is shown the way SikhiToTheMax Web does it: BaniDB's `gurmukhi` text, looked up by verse ID and never changed, in Gurbani Akhar Heavy.
+// Never in a device's own font (those can draw some marks wrongly): without this font no pangti is shown and the page asks to try again.
+let GA = false; const FONT = Promise.race([document.fonts.load('30px "Gurbani Akhar Heavy"').then(f => { GA = f.length > 0; }).catch(() => {}), new Promise(r => setTimeout(r, 20000))]);
+function pangti(el, g, label) {
+  el.classList.add('ga'); el.setAttribute('aria-label', label); el.replaceChildren(...g.split(' ').flatMap((x, i) => { const s = document.createElement('span'); s.textContent = x; return i ? [' ', s] : [s]; }));      // a word stays whole on its line
 }
-const pbtn = (id, g, u) => { const b = document.createElement('button'); b.className = 'pa pangti'; b.lang = 'pa'; b.translate = false; pangti(b, g, u); b.onclick = () => answer('different', id); return b; };
+const pbtn = (id, g) => { const b = document.createElement('button'); b.className = 'pa pangti'; b.lang = 'pa'; b.translate = false; pangti(b, g, 'Pangti, verse ' + id); b.onclick = () => answer('different', id); return b; };
 const SH = {}, shard = (d, k) => SH[d + k] ||= get(`${CFG.data}g/${d}/${k}.json`).catch(e => { delete SH[d + k]; throw e; });
 const bani = k => SH['b' + k] ||= get(`b/${k}.json`).catch(e => { delete SH['b' + k]; throw e; });
-const load = async id => { const k = Math.floor(id / 2000), [g, u] = await Promise.all([bani(k), shard('t', k)]); return pbtn(id, g[id], u[id]); };
+const load = async id => pbtn(id, (await bani(Math.floor(id / 2000)))[id]);
 // first the few pangtis closest to what was heard in the blue part (ready at once); the rest of the Shabad is one tap away
 function openPick() {
   if ($('no').disabled) return; if (view !== 'ask') return go('ask'); go('pick'); const l = cur.l || []; $('plist').scrollTop = 0; $('plist').replaceChildren(...l.map(x => pbtn(...x)));

@@ -1,5 +1,5 @@
 /* look follows SikhiToTheMax (sttm-web): dark banner, light bar with the logo, outlined buttons, orange for the main action; colours from the owner */
-@font-face{font-family:"Gurbani Akhar";src:url(gurbani-akhar.ttf) format("truetype");font-display:block}
+@font-face{font-family:"Gurbani Akhar Heavy";src:url(gurbani-akhar-heavy.ttf) format("truetype");font-display:block}
 @font-face{font-family:Mulish;src:url(mulish.woff2) format("woff2");font-weight:400 800;font-display:swap}
 :root{color-scheme:light dark;--navy:#113979;--deep:#0B1930;--cream:#F5F0E8;--orange:#F99D1C;--bg:#fff;--card:#F5F0E8;--ink:#0B1930;--mut:#56607a;--line:#d5dbe6;--edge:#113979;--txt:#113979;--acc:#113979;--on:#fff;--blue:#1f62c9;--wave:#aeb6c6;--head:#d96f00;--warn:#fef3c7;--warnink:#713f12}
 @media(prefers-color-scheme:dark){:root{--bg:#0B1930;--card:#152a4d;--ink:#F5F0E8;--mut:#b3bdd0;--line:#33486d;--edge:#5b7bb5;--txt:#dfe9ff;--acc:#2a5db0;--blue:#7aa7ff;--wave:#566a8c;--head:#F99D1C}}
@@ -77,11 +77,13 @@ header .in{min-height:60px;gap:12px}header img{width:150px}#count{flex:1;font-si
 #back3,#fix,.two button,.ans button{border-color:var(--line)}.main #yes{border-color:var(--orange)}.more button{color:var(--ink)}
 #hint{min-height:20px;margin-top:12px}.row{margin-top:2px}#lb{margin-top:20px}.two button{color:var(--mut)}
 .opts{display:flex;gap:8px;margin:4px 0 8px}.opts .mini{border:1px solid var(--line);padding:4px 14px}#sums b{color:var(--ink)}
-/* BaniDB's own text in its own font; a word is never divided */
-.pangti span{white-space:nowrap}.pangti.ga{font-family:"Gurbani Akhar";font-weight:400!important;font-synthesis:none;font-variant-ligatures:none;letter-spacing:0;text-transform:none}
+/* shown the way SikhiToTheMax Web shows Bani by default: BaniDB's gurmukhi text, Gurbani Akhar Heavy, line height 1.2, #222, no larivaar, no visraam colours */
+.pangti span{white-space:nowrap}.pangti.ga{font-family:"Gurbani Akhar Heavy";color:#222!important;line-height:1.2!important;font-weight:400!important;font-synthesis:none;font-variant-ligatures:none;letter-spacing:0;text-transform:none}
 #pangti.ga{font-size:clamp(31px,8.6vw,44px);line-height:1.4}.box .list button.ga{font-size:24px;line-height:1.35}
 #goal{text-align:center;font-size:14px;color:var(--mut);padding:10px 14px 0;font-variant-numeric:tabular-nums}#goal b{color:var(--ink);font-weight:600}#pangti{margin-top:18px}
 #count{justify-content:flex-end}main{min-height:calc(100dvh - 94px)}
 .box .list{max-height:38vh}#moreSh{display:block;margin:4px auto 0}#moreSh.hide{display:none}#vPick .two{margin-top:6px}#vPick .two button{min-height:46px;color:var(--ink);background:var(--bg)}
 #fixok{grid-column:1/3;min-height:52px!important;font-size:17px}#fix.ok{border-color:#1a9c4b;color:#12753a;font-weight:600}#fixed{text-align:center;margin-top:10px;font-size:15px;font-weight:600;color:#12753a}
 @media(prefers-color-scheme:dark){#fix.ok,#fixed{color:#5fd38d}}
+@media(prefers-color-scheme:dark){.pangti.ga{color:#f2f2f2!important}}
+.box .list button.ga{padding:10px}
