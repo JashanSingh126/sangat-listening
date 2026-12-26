@@ -23,7 +23,7 @@ function sangat(n) {                                                          //
   if (t.day === day()) $('csangat').textContent = Math.max(t.n, LS.get('today', {}).n || 0).toLocaleString('en'); else $('csangat').textContent = '–';
 }
 let OF = LS.get('of', 0);
-function left(n, of) { if (of) LS.set('of', OF = of); if (Number.isInteger(n)) { LS.set('left', n); $('cleft').textContent = n.toLocaleString('en'); if (OF) { $('cdone').textContent = (OF - n).toLocaleString('en'); $('cof').textContent = OF.toLocaleString('en'); } if (OF) $('bar').firstElementChild.style.width = Math.max(.5, 100 * (OF - n) / OF) + '%'; } }
+function left(n, of) { if (of) LS.set('of', OF = of); if (Number.isInteger(n)) { LS.set('left', n); $('cleft').textContent = $('cleftop').textContent = n.toLocaleString('en'); if (OF) { $('cdone').textContent = (OF - n).toLocaleString('en'); $('cof').textContent = OF.toLocaleString('en'); } if (OF) $('bar').firstElementChild.style.width = Math.max(.5, 100 * (OF - n) / OF) + '%'; } }
 
 // ---- sound ----
 const audio = new Audio(); audio.preload = 'auto'; const ahead = new Audio(); ahead.preload = 'auto'; ahead.muted = true;
