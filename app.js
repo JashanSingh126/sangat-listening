@@ -165,14 +165,21 @@ async function paint() {
 }
 
 // ---- sending: right away; kept on the device and tried again until it is taken ----
-let busy = false, wait = 0;
+let busy = false, wait = 0, few = 50;
+function again() {                                                             // answers the server refused are offered again after every new version of the page
+  if (!CFG.version || LS.get('refusedV', '') === CFG.version) return; const R = LS.get('refused', []); LS.set('refusedV', CFG.version); if (!R.length) return;
+  for (const x of R) { OUT.push(...x.a.filter(a => !OUT.some(o => o[0] === a[0]))); COUT.push(...x.c); } LS.set('out', OUT); LS.set('cout', COUT); LS.set('refused', []);
+}
 async function send() {
   if (busy || (!OUT.length && !COUT.length) || Date.now() < wait) return;
-  busy = true; if (!LS.get('okAt', 0)) LS.set('okAt', Date.now()); const A = OUT.slice(0, 50), C = COUT.slice(0, 5);
+  busy = true; if (!LS.get('okAt', 0)) LS.set('okAt', Date.now()); const A = OUT.slice(0, few), C = few > 1 ? COUT.slice(0, 5) : A.length ? [] : COUT.slice(0, 1);
   try {
     const r = await fetch(CFG.api + '/api/answers', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, answers: A, comments: C, since: since() }) }), j = await r.json().catch(() => ({}));
     if (r.status === 429 || r.status === 503) wait = Date.now() + 1000 * (j.retry_s || 15);
-    if (!r.ok) throw 0; left(j.left); sangat(j.today); LS.set('okAt', Date.now()); SENT = [...SENT.filter(x => Date.now() - x.t < 14 * 864e5), { t: Date.now(), boot: j.boot, a: A }].slice(-300); LS.set('sent', SENT);
+    // refused (not busy, not down): send one at a time, so one answer the server does not take never holds up the others; that one stays on the device
+    if (r.status === 400 && A.length + C.length > 1) { few = 1; return; }
+    if (r.status === 400) { LS.set('refused', [...LS.get('refused', []), { t: Date.now(), a: A, c: C }].slice(-200)); OUT = OUT.filter(x => !A.includes(x)); COUT = COUT.filter(x => !C.includes(x)); LS.set('out', OUT); LS.set('cout', COUT); return; }
+    if (!r.ok) throw 0; if (OUT.length <= A.length) few = 50; left(j.left); sangat(j.today); LS.set('okAt', Date.now()); SENT = [...SENT.filter(x => Date.now() - x.t < 14 * 864e5), { t: Date.now(), boot: j.boot, a: A }].slice(-300); LS.set('sent', SENT);
     OUT = OUT.filter(x => !A.includes(x)); COUT = COUT.filter(x => !C.includes(x)); LS.set('out', OUT); LS.set('cout', COUT); fresh();
   } catch (e) { wait = Math.max(wait, Date.now() + 8000); } finally { busy = false; notice(); if (OUT.length || COUT.length) setTimeout(send, Math.max(1000, wait - Date.now() + 200)); }
 }
@@ -228,11 +235,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // ---- start ----
 try {
   CFG = await get('config.json' + bust());
+  again(); send(); setInterval(send, 30000);                                   // waiting answers first, also when no new clips can be loaded
   try { await more(); } catch (e) { await new Promise(r => setTimeout(r, 3000)); await more(); }
   colours(); today(0); left(LS.get('left', null)); $('ver').textContent = 'Version ' + CFG.version;
   const begin = () => { LS.set('seen', 1); show(); };
   $('start').onclick = begin;
   if (LS.get('seen', 0)) show(); else $('intro').classList.remove('hide');
-  notice(); send(); live(); setInterval(live, 60000); setInterval(versions, 60000); setInterval(send, 30000); requestAnimationFrame(tick);
+  notice(); send(); live(); setInterval(live, 60000); setInterval(versions, 60000); requestAnimationFrame(tick);
 } catch (e) { console.error(e); $('fail').classList.remove('hide'); }
 window.__sl = { versions, audio, cur: () => cur, view: () => view, out: () => OUT, heard: v => { if (v !== undefined) { heard = v; gate(); } return heard; }, mix, setLid: v => { LID = v; } };
