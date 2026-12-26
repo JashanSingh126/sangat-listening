@@ -22,14 +22,15 @@ function sangat(n) {                                                          //
   let t = LS.get('sangat', {}); if (Number.isInteger(n)) LS.set('sangat', t = { day: day(), n });
   if (t.day === day()) $('csangat').textContent = Math.max(t.n, LS.get('today', {}).n || 0).toLocaleString('en'); else $('csangat').textContent = '–';
 }
-function left(n) { if (Number.isInteger(n)) { LS.set('left', n); $('cleft').textContent = n.toLocaleString('en'); } }
+let OF = 0;
+function left(n, of) { if (of) OF = of;  if (Number.isInteger(n)) { LS.set('left', n); $('cleft').textContent = n.toLocaleString('en'); if (OF) $('bar').firstElementChild.style.width = Math.max(.5, 100 * (OF - n) / OF) + '%'; } }
 
 // ---- sound ----
 const audio = new Audio(); audio.preload = 'auto'; const ahead = new Audio(); ahead.preload = 'auto'; ahead.muted = true;
 let lastT = null, tok = 0;
-function playFrom(t) {
+function playFrom(t, quiet) {
   const my = ++tok; lastT = null; stop = null;
-  const go = () => { if (my !== tok) return; audio.currentTime = Math.max(0, t); audio.play().catch(() => toast('Tap Play again')); };
+  const go = () => { if (my !== tok) return; audio.currentTime = Math.max(0, t); audio.play().catch(() => { if (!quiet) toast('Tap Play again'); }); };
   audio.readyState >= 1 ? go() : (audio.addEventListener('loadedmetadata', go, { once: true }), audio.load());
 }
 function halt() { tok++; audio.pause(); stop = null; }
@@ -50,18 +51,18 @@ function toggle() { if (!cur) return; if (!audio.paused) return halt(); const t 
 
 // ---- the picture of the sound ----
 const cv = $('wave'), cx = cv.getContext('2d'); let COL = {};
-function colours() { const c = getComputedStyle(document.documentElement); for (const k of ['blue', 'wave', 'ink', 'bg']) COL[k] = c.getPropertyValue('--' + k).trim(); }
+function colours() { const c = getComputedStyle(document.documentElement); for (const k of ['blue', 'wave', 'ink', 'bg', 'head']) COL[k] = c.getPropertyValue('--' + k).trim(); }
 const PADX = 12, X = t => PADX + (cv.clientWidth - 2 * PADX) * t / cur.len, TT = x => Math.max(0, Math.min(cur.len, (x - PADX) / (cv.clientWidth - 2 * PADX) * cur.len));
 function draw() {
   if (!cur || !cv.clientWidth) return; const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
   cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, w, h);
   const a = T ? T.s : cur.a, b = T ? T.e : cur.b, P = T || !cur.p ? [[a, b]] : cur.p, n = Math.floor((w - 2 * PADX) / 4), W = cur.w;
-  cx.globalAlpha = .14; cx.fillStyle = COL.blue; for (const [x, y] of P) cx.fillRect(X(x), 0, X(y) - X(x), h); cx.globalAlpha = 1;
+  cx.globalAlpha = .24; cx.fillStyle = COL.blue; for (const [x, y] of P) cx.fillRect(X(x), 0, X(y) - X(x), h); cx.globalAlpha = 1;
   for (let i = 0; i < n; i++) { const t0 = i / n * cur.len, i0 = Math.floor(t0 * PPS), i1 = Math.max(i0 + 1, Math.floor((i + 1) / n * cur.len * PPS)); let m = 0; for (let j = i0; j < i1 && j < W.length; j++) m = Math.max(m, parseInt(W[j], 36) / 35);
     const H = Math.max(3, m * (h - 26)); cx.fillStyle = P.some(([x, y]) => t0 >= x && t0 <= y) ? COL.blue : COL.wave; cx.fillRect(PADX + i * 4, (h - H) / 2, 2.6, H); }
   if (T) for (const t of [a, b]) { const y = t === a ? 12 : h - 12; cx.fillStyle = COL.ink; cx.fillRect(X(t) - 1.5, 0, 3, h); cx.beginPath(); cx.arc(X(t), y, 11, 0, 7); cx.fill(); cx.fillStyle = COL.bg; for (const d of [-3, 1]) cx.fillRect(X(t) + d, y - 5, 2, 10); }
-  cx.fillStyle = '#dc2626'; cx.fillRect(X(Math.min(audio.currentTime || 0, cur.len)) - 1, 0, 2, h);
+  cx.fillStyle = COL.head; cx.fillRect(X(Math.min(audio.currentTime || 0, cur.len)) - 1, 0, 2, h);
   $('tnow').textContent = (audio.currentTime || 0).toFixed(1) + ' s'; 
 }
 // ---- optional: the blue part is off, so the person moves its ends ----
@@ -84,7 +85,7 @@ function more() {
   const have = [...new Set([...Q, ...SKIP, ...OUT.map(a => a[0])])].slice(-1500);
   return asking ||= fetch(CFG.api + '/api/next', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, have, since: since() }) })
     .then(r => { if (!r.ok) throw new Error('next ' + r.status); return r.json(); })
-    .then(j => { PPS = j.pps; left(j.left); sangat(j.today); for (const x of j.items) { if (x.clip[0] === '/') x.clip = CFG.api + x.clip; BY[x.id] = x; if (!MINE[x.id] && !SKIP.has(x.id) && !Q.includes(x.id)) Q.push(x.id); } }).finally(() => { asking = null; });
+    .then(j => { PPS = j.pps; left(j.left, j.of); sangat(j.today); for (const x of j.items) { if (x.clip[0] === '/') x.clip = CFG.api + x.clip; BY[x.id] = x; if (!MINE[x.id] && !SKIP.has(x.id) && !Q.includes(x.id)) Q.push(x.id); } }).finally(() => { asking = null; });
 }
 const need = () => Math.min(1, .8 * (cur.b - cur.a));          // about one second of the blue part opens every answer (owner, Dec 24 2026)
 function gate() {
@@ -93,7 +94,11 @@ function gate() {
 }
 // everything stays on one screen: the pangtis open under the button, nothing else goes away
 function go(v) { view = v; $('vPick').classList.toggle('hide', v !== 'pick'); $('vFind').classList.toggle('hide', v !== 'find'); $('no').setAttribute('aria-expanded', String(v !== 'ask')); draw(); }
-async function show() {
+// the next clip plays by itself after an answer (one tap less per clip); the person can turn that off
+let AUTO = LS.get('auto', true); const autoText = () => { $('auto').textContent = 'Auto-play: ' + (AUTO ? 'on' : 'off'); $('auto').setAttribute('aria-pressed', String(AUTO)); }; autoText();
+$('auto').onclick = () => { AUTO = !AUTO; LS.set('auto', AUTO); autoText(); };
+async function show(play) {
+  if (update()) return;
   halt(); $('lb').classList.remove('hide'); $('intro').classList.add('hide'); notice(); Q = Q.filter(id => id !== FRONT && !MINE[id] && !SKIP.has(id)); if (FRONT) Q.unshift(FRONT);
   if (!Q.length) { cur = null; try { await more(); } catch (e) { $('item').classList.add('hide'); $('fail').classList.remove('hide'); return; } }
   else if (Q.length < 3) more().then(() => { if (Q[1]) ahead.src = BY[Q[1]].clip; }).catch(() => {});
@@ -102,13 +107,13 @@ async function show() {
   $('done').classList.add('hide'); $('item').classList.remove('hide');
   cur = BY[q[0]]; $('ds').textContent = cur.ds ? 'Goes into: ' + cur.ds : ''; heard = 0; lastT = null; fix(false); audio.src = cur.clip; $('play').innerHTML = PLAY;
   $('pangti').textContent = cur.text; $('ids').textContent = cur.where; $('ids').classList.add('hide'); $('info').setAttribute('aria-expanded', 'false');
-  $('undo').disabled = !BY[HIST.at(-1)]; go('ask'); gate(); scrollTo(0, 0); if (q[1]) ahead.src = BY[q[1]].clip;
+  $('undo').disabled = !BY[HIST.at(-1)]; go('ask'); gate(); scrollTo(0, 0); if (q[1]) ahead.src = BY[q[1]].clip; if (play && AUTO && !document.hidden) playFrom(Math.max(0, cur.a - 1.5), true);
 }
 function answer(k, verse) {
   if (!cur) return; halt(); const id = cur.id, first = !MINE[id]; MINE[id] = k;
   OUT = OUT.filter(a => a[0] !== id); OUT.push(T && (T.s !== cur.a || T.e !== cur.b) && (k === 'same' || verse) ? [id, k, verse || null, { s: T.s, e: T.e, is: cur.a, ie: cur.b }] : [id, k, verse || null]);
   HIST = [...HIST.filter(x => x !== id), id].slice(-20); FRONT = null; LS.set('mine', MINE); LS.set('out', OUT); LS.set('hist', HIST);
-  if (first) today(1); toast('✓ Saved'); send(); show();
+  if (first) today(1); toast('✓ Saved'); send(); show(true);
 }
 const pbtn = (id, text) => { const b = document.createElement('button'); b.className = 'pa pangti'; b.lang = 'pa'; b.textContent = text; b.onclick = () => answer('different', id); return b; };
 const SH = {}, shard = (d, k) => SH[d + k] ||= get(`${CFG.data}g/${d}/${k}.json`).catch(e => { delete SH[d + k]; throw e; });
@@ -124,7 +129,7 @@ $('yes').onclick = () => { if (!$('yes').disabled) answer('same'); }; $('no').on
 document.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { if (!b.disabled) answer(b.dataset.k); });
 $('fback').onclick = () => go('pick');
 $('undo').onclick = () => { const id = HIST.pop(); if (!id || !BY[id]) return; LS.set('hist', HIST); delete MINE[id]; LS.set('mine', MINE); today(-1); SKIP.delete(id); FRONT = id; show(); };
-$('skip').onclick = () => { if (cur) { SKIP.add(cur.id); FRONT = null; show(); } };
+$('skip').onclick = () => { if (cur) { SKIP.add(cur.id); FRONT = null; show(true); } };
 
 // ---- first-letter search: only the typed side is lenient; the database letters are never changed ----
 const KEYS = 'ੳਅੲਸਹਕਖਗਘਙਚਛਜਝਞਟਠਡਢਣਤਥਦਧਨਪਫਬਭਮਯਰਲਵੜ', CODE = 'aAeshkKgG|cCjJ\\tTfFxqQdDnpPbBmXrlvV', ALSO = { s: 'S', K: '^', g: 'Z', j: 'z', P: '&', l: 'L', a: 'E<' };
@@ -178,10 +183,19 @@ $('bday').onclick = () => { btab = 'today'; rows(); }; $('ball').onclick = () =>
 $('bform').onsubmit = e => { e.preventDefault(); $('bname').blur(); board($('bname').value.trim()); };
 const fresh = () => { if (!$('board').classList.contains('hide')) { clearTimeout(bh); bh = setTimeout(() => board(), 1500); } };      // open: keeps up with each answer
 
+// ---- a new version of this page: everybody gets it without doing anything ----
+let NEW = null;
+async function versions() { try { const c = await get('config.json' + bust()); if (c.version && c.version !== CFG.version) { NEW = c.version; if (idle()) update(); } } catch (e) {} }
+const idle = () => !cur || (audio.paused && !heard && !T && view === 'ask' && $('board').classList.contains('hide') && !$('ftext').value);
+function update() {                                                       // only between two questions, and only once per version; answers still on this device stay on it
+  if (!NEW || FRONT || $('ftext').value || document.activeElement === $('bname')) return false; try { if (sessionStorage.getItem('sl:upd') === NEW) return false; sessionStorage.setItem('sl:upd', NEW); } catch (e) { return false; }
+  halt(); location.replace(location.pathname + '?v=' + encodeURIComponent(NEW)); return true;
+}
+
 // ---- status: is the collecting side alive? ----
 async function live() {
   let L = null, ok = false; try { L = await get(CFG.data + 'live.json' + bust()); } catch (e) {}
-  try { const h = await get(CFG.api + '/api/health?since=' + since()); ok = h.ok; left(h.left); sangat(h.today); fresh(); const lost = SENT.filter(x => x.boot !== h.boot);     // the server restarted: send what it may have lost once more
+  try { const h = await get(CFG.api + '/api/health?since=' + since()); ok = h.ok; left(h.left, h.of); sangat(h.today); fresh(); const lost = SENT.filter(x => x.boot !== h.boot);     // the server restarted: send what it may have lost once more
     if (lost.length) { SENT = SENT.filter(x => x.boot === h.boot); LS.set('sent', SENT); const have = new Set(OUT.map(a => a[0])); for (const x of lost) for (const a of x.a) if (!have.has(a[0]) && MINE[a[0]] === a[1]) { OUT.push(a); have.add(a[0]); } LS.set('out', OUT); send(); } } catch (e) { ok = false; }
   const c = L && L.state === 'paused' ? '' : ok ? 'g' : 'a'; $('stat').firstElementChild.className = c; $('stat').lastElementChild.textContent = L && L.state === 'paused' ? 'Paused' : ok ? '' : 'Answers wait on this device';
 }
@@ -192,7 +206,7 @@ document.addEventListener('keydown', e => {
   if (view !== 'find') ({ a: $('yes'), s: $('no'), d: $('simran'), f: $('katha'), g: $('instruments'), h: $('silence'), j: $('unsure'), k: $('fix'), z: $('undo'), arrowright: $('skip') })[k]?.click();
   if (k === 'escape') go(view === 'find' ? 'pick' : 'ask');
 });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { halt(); send(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { halt(); send(); } else versions(); });
 
 // ---- start ----
 try {
@@ -202,6 +216,6 @@ try {
   const begin = () => { LS.set('seen', 1); show(); };
   $('start').onclick = begin;
   if (LS.get('seen', 0)) show(); else $('intro').classList.remove('hide');
-  notice(); send(); live(); setInterval(live, 60000); setInterval(send, 30000); requestAnimationFrame(tick);
+  notice(); send(); live(); setInterval(live, 60000); setInterval(versions, 60000); setInterval(send, 30000); requestAnimationFrame(tick);
 } catch (e) { console.error(e); $('fail').classList.remove('hide'); }
-window.__sl = { audio, cur: () => cur, view: () => view, out: () => OUT, heard: v => { if (v !== undefined) { heard = v; gate(); } return heard; }, mix, setLid: v => { LID = v; } };
+window.__sl = { versions, audio, cur: () => cur, view: () => view, out: () => OUT, heard: v => { if (v !== undefined) { heard = v; gate(); } return heard; }, mix, setLid: v => { LID = v; } };
