@@ -14,7 +14,7 @@ const notice = () => { const n = OUT.length + COUT.length, late = n && Date.now(
 
 // ---- state ----
 let MINE = LS.get('mine', {}), OUT = LS.get('out', []), COUT = LS.get('cout', []), HIST = LS.get('hist', []), SENT = LS.get('sent', []), SKIP = new Set(), FRONT = null;
-let cur = null, view = 'ask', heard = 0, T = null, drag = null, stop = null;          // T = the blue part as this person set it; null = as shown
+let cur = null, view = 'ask', heard = 0, T = null, drag = null, stop = null, EDIT = false;          // T = the blue part as this person set it; null = as shown; EDIT = the handles are out
 const day = () => new Date().toLocaleDateString('en-CA');
 function today(d) { const t = LS.get('today', {}); if (t.day !== day()) { t.day = day(); t.n = 0; } t.n = Math.max(0, t.n + d); LS.set('today', t); $('cday').textContent = t.n.toLocaleString('en'); $('call').textContent = Object.keys(MINE).length.toLocaleString('en'); sangat(); }
 const since = () => new Date().setHours(0, 0, 0, 0) / 1000;                    // this person's own midnight, so both "today" mean the same day
@@ -22,8 +22,8 @@ function sangat(n) {                                                          //
   let t = LS.get('sangat', {}); if (Number.isInteger(n)) LS.set('sangat', t = { day: day(), n });
   if (t.day === day()) $('csangat').textContent = Math.max(t.n, LS.get('today', {}).n || 0).toLocaleString('en'); else $('csangat').textContent = '–';
 }
-let OF = 0;
-function left(n, of) { if (of) OF = of;  if (Number.isInteger(n)) { LS.set('left', n); $('cleft').textContent = n.toLocaleString('en'); if (OF) $('bar').firstElementChild.style.width = Math.max(.5, 100 * (OF - n) / OF) + '%'; } }
+let OF = LS.get('of', 0);
+function left(n, of) { if (of) LS.set('of', OF = of); if (Number.isInteger(n)) { LS.set('left', n); $('cleft').textContent = n.toLocaleString('en'); if (OF) { $('cdone').textContent = (OF - n).toLocaleString('en'); $('cof').textContent = OF.toLocaleString('en'); } if (OF) $('bar').firstElementChild.style.width = Math.max(.5, 100 * (OF - n) / OF) + '%'; } }
 
 // ---- sound ----
 const audio = new Audio(); audio.preload = 'auto'; const ahead = new Audio(); ahead.preload = 'auto'; ahead.muted = true;
@@ -61,21 +61,25 @@ function draw() {
   cx.globalAlpha = .24; cx.fillStyle = COL.blue; for (const [x, y] of P) cx.fillRect(X(x), 0, X(y) - X(x), h); cx.globalAlpha = 1;
   for (let i = 0; i < n; i++) { const t0 = i / n * cur.len, i0 = Math.floor(t0 * PPS), i1 = Math.max(i0 + 1, Math.floor((i + 1) / n * cur.len * PPS)); let m = 0; for (let j = i0; j < i1 && j < W.length; j++) m = Math.max(m, parseInt(W[j], 36) / 35);
     const H = Math.max(3, m * (h - 26)); cx.fillStyle = P.some(([x, y]) => t0 >= x && t0 <= y) ? COL.blue : COL.wave; cx.fillRect(PADX + i * 4, (h - H) / 2, 2.6, H); }
-  if (T) for (const t of [a, b]) { const y = t === a ? 12 : h - 12; cx.fillStyle = COL.ink; cx.fillRect(X(t) - 1.5, 0, 3, h); cx.beginPath(); cx.arc(X(t), y, 11, 0, 7); cx.fill(); cx.fillStyle = COL.bg; for (const d of [-3, 1]) cx.fillRect(X(t) + d, y - 5, 2, 10); }
+  if (T && EDIT) for (const t of [a, b]) { const y = t === a ? 12 : h - 12; cx.fillStyle = COL.ink; cx.fillRect(X(t) - 1.5, 0, 3, h); cx.beginPath(); cx.arc(X(t), y, 11, 0, 7); cx.fill(); cx.fillStyle = COL.bg; for (const d of [-3, 1]) cx.fillRect(X(t) + d, y - 5, 2, 10); }
   cx.fillStyle = COL.head; cx.fillRect(X(Math.min(audio.currentTime || 0, cur.len)) - 1, 0, 2, h);
   $('tnow').textContent = (audio.currentTime || 0).toFixed(1) + ' s'; 
 }
 // ---- optional: the blue part is off, so the person moves its ends ----
-function fix(on) { T = on ? { s: cur.a, e: cur.b } : null; drag = null; $('fixrow').classList.toggle('hide', !on); $('fix').innerHTML = on ? 'Undo timing<kbd>K</kbd>' : FIX; draw(); }
+// open: handles out; "Use this timing" keeps the new blue part and says so; Cancel goes back to the blue part as it was shown
+const moved = () => T && (T.s !== cur.a || T.e !== cur.b);
+function fix(on) { T = on ? T || { s: cur.a, e: cur.b } : null; EDIT = on; paintFix(); }
+function keep() { if (!EDIT) return; halt(); EDIT = false; if (!moved()) T = null; paintFix(); }
+function paintFix() { drag = null; const ok = !EDIT && !!T; $('fixrow').classList.toggle('hide', !EDIT); $('fixed').classList.toggle('hide', !ok); $('fix').innerHTML = EDIT ? 'Cancel' : ok ? '✓ Timing<kbd>K</kbd>' : FIX; $('fix').classList.toggle('ok', ok); draw(); }
 const FIX = 'Fix timing<kbd>K</kbd>';
 function setEnd(k, t) { t = Math.round(t * 20) / 20; T[k] = k === 's' ? Math.max(0, Math.min(t, T.e - .4)) : Math.min(cur.len, Math.max(t, T.s + .4)); draw(); }
 function hear(k) { playFrom(k === 's' ? T.s : Math.max(T.s, T.e - 2)); stop = k === 's' ? Math.min(T.e, T.s + 2.5) : T.e; }      // let go of an end = hear that end
-$('fix').onclick = () => { if (cur) { halt(); fix(!T); } };
-let nudge; document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { if (!T) return; const k = b.dataset.e, c = cur; halt(); setEnd(k, T[k] + +b.dataset.d); clearTimeout(nudge); nudge = setTimeout(() => { if (cur === c && T) hear(k); }, 450); });
+$('fix').onclick = () => { if (cur) { halt(); fix(!EDIT); } }; $('fixok').onclick = keep;
+let nudge; document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => { if (!EDIT) return; const k = b.dataset.e, c = cur; halt(); setEnd(k, T[k] + +b.dataset.d); clearTimeout(nudge); nudge = setTimeout(() => { if (cur === c && T) hear(k); }, 450); });
 cv.addEventListener('pointermove', e => { if (drag && T) setEnd(drag.k, TT(e.clientX - cv.getBoundingClientRect().left - drag.off)); });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { if (drag) { const k = drag.k; drag = null; if (T) hear(k); } });
 cv.addEventListener('pointerdown', e => { if (!cur) return; e.preventDefault();
-  if (T) { const x = e.clientX - cv.getBoundingClientRect().left, ds = Math.abs(x - X(T.s)), de = Math.abs(x - X(T.e)); if (Math.min(ds, de) < 30) { halt(); const k = ds === de ? (x < X(T.s) ? 's' : 'e') : ds < de ? 's' : 'e'; drag = { k, off: x - X(T[k]) }; cv.setPointerCapture(e.pointerId); return; } }
+  if (EDIT) { const x = e.clientX - cv.getBoundingClientRect().left, ds = Math.abs(x - X(T.s)), de = Math.abs(x - X(T.e)); if (Math.min(ds, de) < 30) { halt(); const k = ds === de ? (x < X(T.s) ? 's' : 'e') : ds < de ? 's' : 'e'; drag = { k, off: x - X(T[k]) }; cv.setPointerCapture(e.pointerId); return; } }
   tok++; lastT = null; const t = TT(e.clientX - cv.getBoundingClientRect().left); audio.paused ? playFrom(t) : audio.currentTime = t; draw(); });
 addEventListener('resize', draw); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { colours(); draw(); });
 
@@ -98,7 +102,7 @@ function go(v) { view = v; $('vPick').classList.toggle('hide', v !== 'pick'); $(
 let AUTO = LS.get('auto', true); const autoText = () => { $('auto').textContent = 'Auto-play: ' + (AUTO ? 'on' : 'off'); $('auto').setAttribute('aria-pressed', String(AUTO)); }; autoText();
 $('auto').onclick = () => { AUTO = !AUTO; LS.set('auto', AUTO); autoText(); };
 async function show(play) {
-  if (update()) return;
+  if (update()) return; await FONT;
   halt(); $('lb').classList.remove('hide'); $('intro').classList.add('hide'); notice(); Q = Q.filter(id => id !== FRONT && !MINE[id] && !SKIP.has(id)); if (FRONT) Q.unshift(FRONT);
   if (!Q.length) { cur = null; try { await more(); } catch (e) { $('item').classList.add('hide'); $('fail').classList.remove('hide'); return; } }
   else if (Q.length < 3) more().then(() => { if (Q[1]) ahead.src = BY[Q[1]].clip; }).catch(() => {});
@@ -106,23 +110,38 @@ async function show(play) {
   if (!q.length) { cur = null; $('ds').textContent = ''; $('item').classList.add('hide'); $('done').classList.remove('hide'); return; }
   $('done').classList.add('hide'); $('item').classList.remove('hide');
   cur = BY[q[0]]; $('ds').textContent = cur.ds ? 'Goes into: ' + cur.ds : ''; heard = 0; lastT = null; fix(false); audio.src = cur.clip; $('play').innerHTML = PLAY;
-  $('pangti').textContent = cur.text; $('ids').textContent = cur.where; $('ids').classList.add('hide'); $('info').setAttribute('aria-expanded', 'false');
+  pangti($('pangti'), cur.g, cur.text); $('ids').textContent = cur.where; $('ids').classList.add('hide'); $('info').setAttribute('aria-expanded', 'false');
   $('undo').disabled = !BY[HIST.at(-1)]; go('ask'); gate(); scrollTo(0, 0); if (q[1]) ahead.src = BY[q[1]].clip; if (play && AUTO && !document.hidden) playFrom(Math.max(0, cur.a - 1.5), true);
 }
 function answer(k, verse) {
   if (!cur) return; halt(); const id = cur.id, first = !MINE[id]; MINE[id] = k;
-  OUT = OUT.filter(a => a[0] !== id); OUT.push(T && (T.s !== cur.a || T.e !== cur.b) && (k === 'same' || verse) ? [id, k, verse || null, { s: T.s, e: T.e, is: cur.a, ie: cur.b }] : [id, k, verse || null]);
+  const timed = moved() && (k === 'same' || verse);
+  OUT = OUT.filter(a => a[0] !== id); OUT.push(timed ? [id, k, verse || null, { s: T.s, e: T.e, is: cur.a, ie: cur.b }] : [id, k, verse || null]);
   HIST = [...HIST.filter(x => x !== id), id].slice(-20); FRONT = null; LS.set('mine', MINE); LS.set('out', OUT); LS.set('hist', HIST);
-  if (first) today(1); toast('✓ Saved'); send(); show(true);
+  if (first) today(1); toast(timed ? '✓ Saved with your timing' : '✓ Saved'); send(); show(true);
 }
-const pbtn = (id, text) => { const b = document.createElement('button'); b.className = 'pa pangti'; b.lang = 'pa'; b.textContent = text; b.onclick = () => answer('different', id); return b; };
+// A pangti is BaniDB's own text in BaniDB's own font (Gurbani Akhar), as SikhiToTheMax shows it: a device's own font can draw some marks wrongly.
+// Each word stays whole on its line. Only if that font cannot be loaded: the same pangti in Unicode.
+let GA = false; const FONT = Promise.race([document.fonts.load('30px "Gurbani Akhar"', 'hir').then(f => { GA = f.length > 0; }).catch(() => {}), new Promise(r => setTimeout(r, 5000))]);
+function pangti(el, g, u) {
+  const on = GA && !!g, w = (on ? g : u).split(' '); el.classList.toggle('ga', on); el.setAttribute('aria-label', u);
+  el.replaceChildren(...w.flatMap((x, i) => { const s = document.createElement('span'); s.textContent = x; return i ? [' ', s] : [s]; }));
+}
+const pbtn = (id, g, u) => { const b = document.createElement('button'); b.className = 'pa pangti'; b.lang = 'pa'; b.translate = false; pangti(b, g, u); b.onclick = () => answer('different', id); return b; };
 const SH = {}, shard = (d, k) => SH[d + k] ||= get(`${CFG.data}g/${d}/${k}.json`).catch(e => { delete SH[d + k]; throw e; });
-const textOf = async id => (await shard('t', Math.floor(id / 2000)))[id];
-async function openPick() {
-  if ($('no').disabled) return; if (view !== 'ask') return go('ask'); const c = cur; go('pick'); const L = $('plist'); L.scrollTop = 0; L.textContent = 'Loading…';
-  try { const ids = (await shard('shabad', Math.floor(c.s / 500)))[c.s] || [], at = ids.indexOf(c.v), near = ids.filter(i => i !== c.v).sort((x, y) => Math.abs(ids.indexOf(x) - at) - Math.abs(ids.indexOf(y) - at));
-    const b = await Promise.all(near.map(async i => pbtn(i, await textOf(i)))); if (cur === c) L.replaceChildren(...b); } catch (e) { L.textContent = 'Could not load. Please go back and try again.'; }
+const bani = k => SH['b' + k] ||= get(`b/${k}.json`).catch(e => { delete SH['b' + k]; throw e; });
+const load = async id => { const k = Math.floor(id / 2000), [g, u] = await Promise.all([bani(k), shard('t', k)]); return pbtn(id, g[id], u[id]); };
+// first the few pangtis closest to what was heard in the blue part (ready at once); the rest of the Shabad is one tap away
+function openPick() {
+  if ($('no').disabled) return; if (view !== 'ask') return go('ask'); go('pick'); const l = cur.l || []; $('plist').scrollTop = 0; $('plist').replaceChildren(...l.map(x => pbtn(...x)));
+  $('moreSh').classList.toggle('hide', !l.length); if (!l.length) shabad();
 }
+async function shabad() {
+  const c = cur, L = $('plist'), l = c.l || [], w = document.createElement('p'); w.textContent = 'Loading…'; L.append(w); $('moreSh').classList.add('hide');
+  try { const ids = (await shard('shabad', Math.floor(c.s / 500)))[c.s] || [], at = ids.indexOf(c.v), near = ids.filter(i => i !== c.v && !l.some(x => x[0] === i)).sort((x, y) => Math.abs(ids.indexOf(x) - at) - Math.abs(ids.indexOf(y) - at));
+    const b = await Promise.all(near.map(load)); if (cur === c) w.replaceWith(...b); } catch (e) { w.textContent = 'Could not load. Please go back and try again.'; }
+}
+$('moreSh').onclick = shabad;
 $('play').onclick = toggle; $('back3').onclick = () => { if (cur) playFrom((audio.currentTime || 0) - 3); };
 $('info').onclick = () => $('info').setAttribute('aria-expanded', String(!$('ids').classList.toggle('hide')));
 $('yes').onclick = () => { if (!$('yes').disabled) answer('same'); }; $('no').onclick = openPick; $('unsure').onclick = () => { if (!$('unsure').disabled) answer('cannot_tell'); };
@@ -143,7 +162,7 @@ async function paint() {
   const re = new RegExp([...typed].map(c => '[' + (c + (ALSO[c] || '')).replace(/[\\\]^|<-]/g, '\\$&') + ']').join('')), hits = [];
   for (const [id, fl] of FL) { const m = fl.search(re); if (m >= 0) hits.push([m ? 1 : 0, id]); if (hits.length > 400) break; }
   hits.sort((x, y) => x[0] - y[0] || x[1] - y[1]); $('sinfo').textContent = hits.length ? '' : 'No match';
-  try { const b = await Promise.all(hits.slice(0, 25).map(async ([, id]) => pbtn(id, await textOf(id)))); if (my === st) $('slist').replaceChildren(...b); } catch (e) { $('sinfo').textContent = 'Could not load. Please try again.'; }
+  try { const b = await Promise.all(hits.slice(0, 25).map(async ([, id]) => load(id))); if (my === st) $('slist').replaceChildren(...b); } catch (e) { $('sinfo').textContent = 'Could not load. Please try again.'; }
 }
 
 // ---- sending: right away; kept on the device and tried again until it is taken ----
@@ -202,7 +221,7 @@ document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey || !cur || /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
   if (k === ' ') { e.preventDefault(); if (!e.repeat) toggle(); return; } if (e.repeat) return;
   if (view === 'pick' && k >= '1' && k <= '9') return $('plist').children[k - 1]?.click();
-  if (view !== 'find') ({ a: $('yes'), s: $('no'), d: $('simran'), f: $('katha'), g: $('instruments'), h: $('silence'), j: $('unsure'), k: $('fix'), z: $('undo'), arrowright: $('skip') })[k]?.click();
+  if (view !== 'find') ({ a: $('yes'), s: $('no'), d: $('simran'), f: $('katha'), g: $('instruments'), h: $('silence'), j: $('unsure'), k: EDIT ? $('fixok') : $('fix'), z: $('undo'), arrowright: $('skip') })[k]?.click();
   if (k === 'escape') go(view === 'find' ? 'pick' : 'ask');
 });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { halt(); send(); } else versions(); });

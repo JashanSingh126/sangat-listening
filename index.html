@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Sangat listening · ਸੰਗਤ ਸੁਣੇ</title><meta name="description" content="Listen to short Kirtan clips and help Gurbani Autopilot learn.">
 <meta property="og:title" content="Sangat listening"><meta property="og:description" content="Listen to short Kirtan clips and help Gurbani Autopilot learn.">
-<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#fafafa"><link rel="icon" type="image/png" href="khalis.png"><link rel="apple-touch-icon" href="khalis.png"><link rel="stylesheet" href="style.css?v=v23"></head><body>
-<header><div class="in"><img src="sttm.png" width="150" height="33" alt="SikhiToTheMax"><div id="count">You <b id="cday">0</b> · Sangat <b id="csangat">–</b> today</div><span id="stat" role="status"><i></i><span></span></span></div><div id="bar" title="How much the sangat has done"><i></i></div></header><main>
+<meta name="referrer" content="strict-origin-when-cross-origin"><meta name="theme-color" content="#fafafa"><link rel="icon" type="image/png" href="khalis.png"><link rel="apple-touch-icon" href="khalis.png"><link rel="preload" as="font" type="font/ttf" href="gurbani-akhar.ttf" crossorigin><link rel="stylesheet" href="style.css?v=v24"></head><body>
+<header><div class="in"><img src="sttm.png" width="150" height="33" alt="SikhiToTheMax"><div id="count">You <b id="cday">0</b> today</div><span id="stat" role="status"><i></i><span></span></span></div><div id="bar"><i></i></div></header><div id="goal">Sangat: <b id="cdone">–</b> of <b id="cof">–</b> clips done · <b id="csangat">–</b> today</div><main>
 <div id="notice" class="hide" role="status"></div>
 
 <section id="intro" class="hide">
@@ -17,12 +17,13 @@
 </section>
 
 <section id="item" class="hide">
-  <div id="pangti" class="pa pangti" lang="pa"></div>
+  <div id="pangti" class="pa pangti" lang="pa" role="img" translate="no"></div>
   <div id="ids" class="hide"></div>
   <canvas id="wave" role="img" aria-label="Sound of the clip. The blue part is the part to check."></canvas>
   <span id="tnow" class="hide"></span>
   <div class="play"><button class="solid" id="play"></button><button id="back3">↺ 3 s</button><button id="fix"></button></div>
-  <div id="fixrow" class="hide"><div><b>Start</b><button data-e="s" data-d="-0.2" aria-label="Start earlier">◀</button><button data-e="s" data-d="0.2" aria-label="Start later">▶</button></div><div><b>End</b><button data-e="e" data-d="-0.2" aria-label="End earlier">◀</button><button data-e="e" data-d="0.2" aria-label="End later">▶</button></div><p>Drag the two handles to where the pangti being sung starts and ends, then answer.</p></div>
+  <div id="fixrow" class="hide"><div><b>Start</b><button data-e="s" data-d="-0.2" aria-label="Start earlier">◀</button><button data-e="s" data-d="0.2" aria-label="Start later">▶</button></div><div><b>End</b><button data-e="e" data-d="-0.2" aria-label="End earlier">◀</button><button data-e="e" data-d="0.2" aria-label="End later">▶</button></div><p>Drag the two handles to where the pangti being sung starts and ends.</p><button class="solid" id="fixok">✓ Use this timing<kbd>K</kbd></button></div>
+  <div id="fixed" class="hide" role="status">✓ Timing fixed. Now tap what you hear.</div>
 
   <div id="vAsk">
     <h2>What is in the blue part? <span class="pa" lang="pa">ਨੀਲੇ ਹਿੱਸੇ ਵਿੱਚ ਕੀ ਹੈ?</span></h2>
@@ -31,15 +32,16 @@
       <button id="no"><span>Another pangti<kbd>S</kbd></span><span class="pa" lang="pa">ਹੋਰ ਪੰਗਤੀ</span></button>
     </div>
     <div id="vPick" class="box hide">
-      <p>Tap the pangti being sung</p>
+      <p>Tap the pangti you hear</p>
       <div class="list" id="plist"></div>
-      <div class="row"><button class="mini" id="other">Search another Shabad</button><button class="mini" data-k="different">I can’t find it</button></div>
+      <button class="mini hide" id="moreSh">More from this Shabad</button>
+      <div class="two"><button data-k="different" id="none">None of these</button><button id="other">Search</button></div>
     </div>
     <div id="vFind" class="box hide">
       <p>First letter of each word · <span class="pa" lang="pa">ਹਰ ਸ਼ਬਦ ਦਾ ਪਹਿਲਾ ਅੱਖਰ</span></p>
       <div class="typed"><span id="typed" class="pa" lang="pa"></span><button id="bk" aria-label="Delete letter">⌫</button></div>
       <div class="keys pa" lang="pa" id="keys"></div><div id="sinfo"></div><div class="list" id="slist"></div>
-      <div class="row"><button class="mini" id="fback">← Back to this Shabad</button></div>
+      <div class="row"><button class="mini" id="fback">← Back to the list</button></div>
     </div>
     <div class="ans more">
       <button id="simran" data-k="simran"><span>Simran<kbd>D</kbd></span><span class="pa" lang="pa">ਸਿਮਰਨ</span></button>
@@ -61,7 +63,7 @@
   <div id="guide" class="box hide">
     <p><b>Just go by what’s in the blue.</b> If any part of this pangti is being sung there, tap “This pangti”. Basically, what would you show on STTM at that moment?</p>
     <p><b>You don’t need to fix the timing every time.</b></p>
-    <ul><li>If you can hear the rest of the pangti right before or after the blue, tap “Fix timing” and stretch the blue to cover it. That helps us.</li><li>If the blue runs into a different pangti, please pull it back.</li><li>If they only sang those few words, leave it as is.</li></ul>
+    <ul><li>If it is another pangti, tap “Another pangti” and pick from the short list. Not there? “None of these” is a good answer too.</li><li>If you can hear the rest of the pangti right before or after the blue, tap “Fix timing” and stretch the blue to cover it. That helps us.</li><li>If the blue runs into a different pangti, please pull it back.</li><li>If they only sang those few words, leave it as is.</li></ul>
   </div>
   <div id="board" class="box hide">
     <p id="sums">You: <b id="call">0</b> in total · Sangat: <b id="cleft">–</b> left to do</p>
@@ -79,4 +81,4 @@
   <p>No account is needed. Your answers are kept with a random id made by this device; your network address is never kept, only a scrambled form of it. The leaderboard shows how many clips each person did, under a nickname; if you add a name, everyone can see it, and clearing it removes it. The clips come from Gurdwara Sahib sessions and public videos.</p>
   <textarea id="ftext" maxlength="500" placeholder="Comment or problem (optional)"></textarea><button id="fsend" style="margin-top:6px">Send comment</button><p id="ver"></p>
 </details><div id="ds" title="The dataset this label goes into"></div></footer><div id="toast" role="status" aria-live="polite"></div>
-</main><script type="module" src="app.js?v=v23"></script></body></html>
+</main><script type="module" src="app.js?v=v24"></script></body></html>
