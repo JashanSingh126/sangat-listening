@@ -16,7 +16,12 @@ const notice = () => { const n = OUT.length + COUT.length, late = n && Date.now(
 let MINE = LS.get('mine', {}), OUT = LS.get('out', []), COUT = LS.get('cout', []), HIST = LS.get('hist', []), SENT = LS.get('sent', []), SKIP = new Set(), FRONT = null;
 let cur = null, view = 'ask', heard = 0, T = null, drag = null, stop = null;          // T = the blue part as this person set it; null = as shown
 const day = () => new Date().toLocaleDateString('en-CA');
-function today(d) { const t = LS.get('today', {}); if (t.day !== day()) { t.day = day(); t.n = 0; } t.n = Math.max(0, t.n + d); LS.set('today', t); $('cday').textContent = t.n.toLocaleString('en'); $('call').textContent = Object.keys(MINE).length.toLocaleString('en'); }
+function today(d) { const t = LS.get('today', {}); if (t.day !== day()) { t.day = day(); t.n = 0; } t.n = Math.max(0, t.n + d); LS.set('today', t); $('cday').textContent = t.n.toLocaleString('en'); $('call').textContent = Object.keys(MINE).length.toLocaleString('en'); sangat(); }
+const since = () => new Date().setHours(0, 0, 0, 0) / 1000;                    // this person's own midnight, so both "today" mean the same day
+function sangat(n) {                                                          // everybody's answers today; own ones still on their way are never missing from it
+  let t = LS.get('sangat', {}); if (Number.isInteger(n)) LS.set('sangat', t = { day: day(), n });
+  if (t.day === day()) $('csangat').textContent = Math.max(t.n, LS.get('today', {}).n || 0).toLocaleString('en'); else $('csangat').textContent = '–';
+}
 function left(n) { if (Number.isInteger(n)) { LS.set('left', n); $('cleft').textContent = n.toLocaleString('en'); } }
 
 // ---- sound ----
@@ -77,9 +82,9 @@ addEventListener('resize', draw); matchMedia('(prefers-color-scheme:dark)').addE
 // the server hands out a few questions at a time and keeps two people off the same one
 function more() {
   const have = [...new Set([...Q, ...SKIP, ...OUT.map(a => a[0])])].slice(-1500);
-  return asking ||= fetch(CFG.api + '/api/next', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, have }) })
+  return asking ||= fetch(CFG.api + '/api/next', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, have, since: since() }) })
     .then(r => { if (!r.ok) throw new Error('next ' + r.status); return r.json(); })
-    .then(j => { PPS = j.pps; left(j.left); for (const x of j.items) { if (x.clip[0] === '/') x.clip = CFG.api + x.clip; BY[x.id] = x; if (!MINE[x.id] && !SKIP.has(x.id) && !Q.includes(x.id)) Q.push(x.id); } }).finally(() => { asking = null; });
+    .then(j => { PPS = j.pps; left(j.left); sangat(j.today); for (const x of j.items) { if (x.clip[0] === '/') x.clip = CFG.api + x.clip; BY[x.id] = x; if (!MINE[x.id] && !SKIP.has(x.id) && !Q.includes(x.id)) Q.push(x.id); } }).finally(() => { asking = null; });
 }
 const need = () => Math.min(1, .8 * (cur.b - cur.a));          // about one second of the blue part opens every answer (owner, Dec 24 2026)
 function gate() {
@@ -142,9 +147,9 @@ async function send() {
   if (busy || (!OUT.length && !COUT.length) || Date.now() < wait) return;
   busy = true; if (!LS.get('okAt', 0)) LS.set('okAt', Date.now()); const A = OUT.slice(0, 50), C = COUT.slice(0, 5);
   try {
-    const r = await fetch(CFG.api + '/api/answers', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, answers: A, comments: C }) }), j = await r.json().catch(() => ({}));
+    const r = await fetch(CFG.api + '/api/answers', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, answers: A, comments: C, since: since() }) }), j = await r.json().catch(() => ({}));
     if (r.status === 429 || r.status === 503) wait = Date.now() + 1000 * (j.retry_s || 15);
-    if (!r.ok) throw 0; left(j.left); LS.set('okAt', Date.now()); SENT = [...SENT.filter(x => Date.now() - x.t < 14 * 864e5), { t: Date.now(), boot: j.boot, a: A }].slice(-300); LS.set('sent', SENT);
+    if (!r.ok) throw 0; left(j.left); sangat(j.today); LS.set('okAt', Date.now()); SENT = [...SENT.filter(x => Date.now() - x.t < 14 * 864e5), { t: Date.now(), boot: j.boot, a: A }].slice(-300); LS.set('sent', SENT);
     OUT = OUT.filter(x => !A.includes(x)); COUT = COUT.filter(x => !C.includes(x)); LS.set('out', OUT); LS.set('cout', COUT);
   } catch (e) { wait = Math.max(wait, Date.now() + 8000); } finally { busy = false; notice(); if (OUT.length || COUT.length) setTimeout(send, Math.max(1000, wait - Date.now() + 200)); }
 }
@@ -153,7 +158,7 @@ $('fsend').onclick = () => { const t = $('ftext').value.trim().slice(0, 500); if
 // ---- status: is the collecting side alive? ----
 async function live() {
   let L = null, ok = false; try { L = await get(CFG.data + 'live.json' + bust()); } catch (e) {}
-  try { const h = await get(CFG.api + '/api/health'); ok = h.ok; left(h.left); const lost = SENT.filter(x => x.boot !== h.boot);     // the server restarted: send what it may have lost once more
+  try { const h = await get(CFG.api + '/api/health?since=' + since()); ok = h.ok; left(h.left); sangat(h.today); const lost = SENT.filter(x => x.boot !== h.boot);     // the server restarted: send what it may have lost once more
     if (lost.length) { SENT = SENT.filter(x => x.boot === h.boot); LS.set('sent', SENT); const have = new Set(OUT.map(a => a[0])); for (const x of lost) for (const a of x.a) if (!have.has(a[0]) && MINE[a[0]] === a[1]) { OUT.push(a); have.add(a[0]); } LS.set('out', OUT); send(); } } catch (e) { ok = false; }
   const c = L && L.state === 'paused' ? '' : ok ? 'g' : 'a'; $('stat').firstElementChild.className = c; $('stat').lastElementChild.textContent = L && L.state === 'paused' ? 'Paused' : ok ? '' : 'Answers wait on this device';
 }
