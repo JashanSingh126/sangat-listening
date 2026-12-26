@@ -57,10 +57,25 @@
 <section id="done" class="hide" style="text-align:center;margin-top:60px"><h1>Thank you<span class="pa" lang="pa">ਧੰਨਵਾਦ ਜੀ</span></h1><p>Nothing is waiting for you right now. Please come back later.</p></section>
 <section id="fail" class="hide" style="text-align:center;margin-top:60px"><h1>The clips could not be loaded</h1><button onclick="location.reload()">Try again</button></section>
 
+<section id="lb" class="hide">
+  <div class="two"><button id="gopen" aria-expanded="false">How to answer</button><button id="bopen" aria-expanded="false">Leaderboard</button></div>
+  <div id="guide" class="box hide">
+    <p><b>Just go by what’s in the blue.</b> If any part of this pangti is being sung there, tap “This pangti”. Basically, what would you show on STTM at that moment?</p>
+    <p><b>You don’t need to fix the timing every time.</b></p>
+    <ul><li>If you can hear the rest of the pangti right before or after the blue, tap “Fix timing” and stretch the blue to cover it. That helps us.</li><li>If the blue runs into a different pangti, please pull it back.</li><li>If they only sang those few words, leave it as is.</li></ul>
+  </div>
+  <div id="board" class="box hide">
+    <div class="tabs"><button id="bday" aria-pressed="true">Today</button><button id="ball" aria-pressed="false">All time</button></div>
+    <ol id="blist"></ol><p id="brest"></p>
+    <form id="bform"><input id="bname" maxlength="24" autocomplete="off" placeholder="Your name (optional)" aria-label="Your name on the leaderboard"><button id="bsave">Save</button></form>
+    <p id="bnote">Everyone with the link can see this name. Leave it empty to stay off the list.</p>
+  </div>
+</section>
+
 <footer><details><summary>About · <span class="pa" lang="pa">ਜਾਣਕਾਰੀ</span></summary>
   <p>Gurbani Autopilot in SikhiToTheMax shows the pangti being sung in the Gurdwara Sahib. Your answers help it learn. The pangti shown is the Gurbani database text, unchanged.</p>
   <p>Your confirmed answer is used right away, so please tap Not sure when you are not sure. Some questions are checks: the pangti is wrong on purpose.</p>
-  <p>No account is needed. Your answers are kept with a random id made by this device; your network address is never kept, only a scrambled form of it. The clips come from Gurdwara Sahib sessions and public videos.</p>
+  <p>No account is needed. Your answers are kept with a random id made by this device; your network address is never kept, only a scrambled form of it. If you add a name for the leaderboard, everyone can see it; clear it to remove it. The clips come from Gurdwara Sahib sessions and public videos.</p>
   <textarea id="ftext" maxlength="500" placeholder="Comment or problem (optional)"></textarea><button id="fsend" style="margin-top:6px">Send comment</button><p id="ver"></p>
 </details><div id="ds" title="The dataset this label goes into"></div></footer><div id="toast" role="status" aria-live="polite"></div>
 </main><script type="module" src="app.js"></script></body></html>

@@ -94,7 +94,7 @@ function gate() {
 // everything stays on one screen: the pangtis open under the button, nothing else goes away
 function go(v) { view = v; $('vPick').classList.toggle('hide', v !== 'pick'); $('vFind').classList.toggle('hide', v !== 'find'); $('no').setAttribute('aria-expanded', String(v !== 'ask')); draw(); }
 async function show() {
-  halt(); $('intro').classList.add('hide'); notice(); Q = Q.filter(id => id !== FRONT && !MINE[id] && !SKIP.has(id)); if (FRONT) Q.unshift(FRONT);
+  halt(); $('lb').classList.remove('hide'); $('intro').classList.add('hide'); notice(); Q = Q.filter(id => id !== FRONT && !MINE[id] && !SKIP.has(id)); if (FRONT) Q.unshift(FRONT);
   if (!Q.length) { cur = null; try { await more(); } catch (e) { $('item').classList.add('hide'); $('fail').classList.remove('hide'); return; } }
   else if (Q.length < 3) more().then(() => { if (Q[1]) ahead.src = BY[Q[1]].clip; }).catch(() => {});
   const q = Q;
@@ -150,20 +150,43 @@ async function send() {
     const r = await fetch(CFG.api + '/api/answers', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, answers: A, comments: C, since: since() }) }), j = await r.json().catch(() => ({}));
     if (r.status === 429 || r.status === 503) wait = Date.now() + 1000 * (j.retry_s || 15);
     if (!r.ok) throw 0; left(j.left); sangat(j.today); LS.set('okAt', Date.now()); SENT = [...SENT.filter(x => Date.now() - x.t < 14 * 864e5), { t: Date.now(), boot: j.boot, a: A }].slice(-300); LS.set('sent', SENT);
-    OUT = OUT.filter(x => !A.includes(x)); COUT = COUT.filter(x => !C.includes(x)); LS.set('out', OUT); LS.set('cout', COUT);
+    OUT = OUT.filter(x => !A.includes(x)); COUT = COUT.filter(x => !C.includes(x)); LS.set('out', OUT); LS.set('cout', COUT); fresh();
   } catch (e) { wait = Math.max(wait, Date.now() + 8000); } finally { busy = false; notice(); if (OUT.length || COUT.length) setTimeout(send, Math.max(1000, wait - Date.now() + 200)); }
 }
 $('fsend').onclick = () => { const t = $('ftext').value.trim().slice(0, 500); if (!t) return; COUT.push([cur ? cur.id : '_page', t]); LS.set('cout', COUT); $('ftext').value = ''; toast('ਧੰਨਵਾਦ ਜੀ'); send(); };
 
+// ---- leaderboard: opens in place; a name is optional and only sent when the person saves one ----
+let B = null, btab = 'today', bh = 0; const NOTE = $('bnote').textContent;
+function rows() {
+  if (!B) return; const t = B[btab]; $('bday').setAttribute('aria-pressed', String(btab === 'today')); $('ball').setAttribute('aria-pressed', String(btab === 'all'));
+  $('blist').replaceChildren(...t.top.map(x => { const li = document.createElement('li'), r = document.createElement('i'), n = document.createElement('span'), c = document.createElement('b'); r.textContent = x.rank; n.textContent = x.name + (x.me ? ' (you)' : ''); c.textContent = x.n.toLocaleString('en'); li.append(r, n, c); if (x.me) li.className = 'me'; return li; }));
+  $('brest').textContent = (t.top.length ? '' : 'No names yet. ') + (t.rest ? `${t.rest.toLocaleString('en')} more by sangat without a name` : '');
+}
+async function board(name) {
+  try {
+    const r = await fetch(CFG.api + '/api/board', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lid: LID, since: since(), ...(name === undefined ? {} : { name }) }) }), j = await r.json().catch(() => ({}));
+    if (!r.ok) { $('bnote').textContent = j.error === 'name' ? 'Please use 2 to 24 letters, no numbers or links.' : j.error === 'answer first' ? 'Answer one clip first, then add your name.' : 'Could not save just now. Please try again in a while.'; return; }
+    B = j; if (name !== undefined || document.activeElement !== $('bname')) $('bname').value = j.name; if (name !== undefined) { $('bnote').textContent = NOTE; toast(j.name ? '✓ Saved' : 'Name removed'); } rows();
+  } catch (e) { $('bnote').textContent = 'The leaderboard could not be loaded. Your answers are safe.'; }
+}
+// the guide and the board open under their buttons, one at a time; the guide is open the first time, until the person closes it
+function box(id) { for (const [b, x] of [['gopen', 'guide'], ['bopen', 'board']]) { const on = x === id && $(x).classList.contains('hide'); $(x).classList.toggle('hide', !on); $(b).setAttribute('aria-expanded', String(on)); if (on) $(x).scrollIntoView({ block: 'nearest' }); } }
+$('gopen').onclick = () => { LS.set('guide', 1); box('guide'); };
+$('bopen').onclick = () => { LS.set('guide', 1); box('board'); if (!$('board').classList.contains('hide')) { $('bnote').textContent = NOTE; board().then(() => $('board').scrollIntoView({ block: 'nearest' })); } };
+if (!LS.get('guide', 0)) { $('guide').classList.remove('hide'); $('gopen').setAttribute('aria-expanded', 'true'); }
+$('bday').onclick = () => { btab = 'today'; rows(); }; $('ball').onclick = () => { btab = 'all'; rows(); };
+$('bform').onsubmit = e => { e.preventDefault(); $('bname').blur(); board($('bname').value.trim()); };
+const fresh = () => { if (!$('board').classList.contains('hide')) { clearTimeout(bh); bh = setTimeout(() => board(), 1500); } };      // open: keeps up with each answer
+
 // ---- status: is the collecting side alive? ----
 async function live() {
   let L = null, ok = false; try { L = await get(CFG.data + 'live.json' + bust()); } catch (e) {}
-  try { const h = await get(CFG.api + '/api/health?since=' + since()); ok = h.ok; left(h.left); sangat(h.today); const lost = SENT.filter(x => x.boot !== h.boot);     // the server restarted: send what it may have lost once more
+  try { const h = await get(CFG.api + '/api/health?since=' + since()); ok = h.ok; left(h.left); sangat(h.today); fresh(); const lost = SENT.filter(x => x.boot !== h.boot);     // the server restarted: send what it may have lost once more
     if (lost.length) { SENT = SENT.filter(x => x.boot === h.boot); LS.set('sent', SENT); const have = new Set(OUT.map(a => a[0])); for (const x of lost) for (const a of x.a) if (!have.has(a[0]) && MINE[a[0]] === a[1]) { OUT.push(a); have.add(a[0]); } LS.set('out', OUT); send(); } } catch (e) { ok = false; }
   const c = L && L.state === 'paused' ? '' : ok ? 'g' : 'a'; $('stat').firstElementChild.className = c; $('stat').lastElementChild.textContent = L && L.state === 'paused' ? 'Paused' : ok ? '' : 'Answers wait on this device';
 }
 document.addEventListener('keydown', e => {
-  if (e.metaKey || e.ctrlKey || e.altKey || !cur || e.target.tagName === 'TEXTAREA') return; const k = e.key.toLowerCase();
+  if (e.metaKey || e.ctrlKey || e.altKey || !cur || /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return; const k = e.key.toLowerCase();
   if (k === ' ') { e.preventDefault(); if (!e.repeat) toggle(); return; } if (e.repeat) return;
   if (view === 'pick' && k >= '1' && k <= '9') return $('plist').children[k - 1]?.click();
   if (view !== 'find') ({ a: $('yes'), s: $('no'), d: $('simran'), f: $('katha'), g: $('instruments'), h: $('silence'), j: $('unsure'), k: $('fix'), z: $('undo'), arrowright: $('skip') })[k]?.click();
