@@ -165,7 +165,7 @@ let B = null, btab = 'today', bh = 0; const NOTE = $('bnote').textContent;
 function rows() {
   if (!B) return; const t = B[btab]; $('bday').setAttribute('aria-pressed', String(btab === 'today')); $('ball').setAttribute('aria-pressed', String(btab === 'all'));
   $('blist').replaceChildren(...t.top.map(x => { const li = document.createElement('li'), r = document.createElement('i'), n = document.createElement('span'), c = document.createElement('b'); r.textContent = x.rank; n.textContent = x.name + (x.me ? ' (you)' : ''); c.textContent = x.n.toLocaleString('en'); li.append(r, n, c); if (x.me) li.className = 'me'; return li; }));
-  $('brest').textContent = t.top.length ? '' : 'Nobody yet. Be the first!'; $('bname').placeholder = B.auto ? `${B.auto}: add your name?` : 'Your name (optional)';
+  $('brest').textContent = t.top.length ? '' : 'Nobody yet. Be the first!'; $('bname').placeholder = B.auto ? 'Use your own name (optional)' : 'Your name (optional)';
 }
 async function board(name) {
   try {
